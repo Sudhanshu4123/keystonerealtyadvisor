@@ -1,0 +1,49 @@
+# Environment & Secrets
+.env
+.env.local
+.env.production
+*.env
+
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / React
+node_modules/
+dist/
+build/
+.npm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Uploads & Media (Stored in volume in production)
+/uploads/
+/backend/uploads/
+!frontend/public/uploads/
+!backend/src/main/resources/static/uploads/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+.DS_Store
+Thumbs.db
+# Database dumps & Backups
+*.sql
+*.sql.gz
+*.dump
+*.bak
+backups/
+
+# Crash logs & Dumps
+hs_err_pid*.log
+replay_pid*.log

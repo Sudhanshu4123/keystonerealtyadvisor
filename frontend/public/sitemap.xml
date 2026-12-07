@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Static FALLBACK, served only if the API sitemap (SitemapController) is unreachable.
+     It lists the fixed pages only; listing and project URLs come from the API sitemap.
+     Generated from the same list as SitemapController.INDEXABLE_STATIC_PATHS; `npm run seo:check` verifies they match. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://keystonerealtyadvisor.com/</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/properties</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/properties-in-delhi</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/properties-in-gurugram</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/properties-in-noida</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/flats-for-rent-in-gurugram</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/flats-for-sale-in-gurugram</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/flats-for-sale-in-delhi</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/flats-for-sale-in-noida</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/flats-for-rent-in-delhi</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/flats-for-rent-in-noida</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/3-bhk-flats-in-gurgaon</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/2-bhk-flats-in-gurgaon</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/4-bhk-flats-in-gurgaon</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/luxury-villas-in-gurgaon</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/luxury-villas-in-delhi</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/builder-floors-in-delhi</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/builder-floors-in-gurgaon</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/commercial-properties-in-gurgaon</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/commercial-properties-in-delhi</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/flats-for-sale-in-dwarka</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/projects</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/developers</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/advisory</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/contact</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/terms</loc></url>
+  <url><loc>https://keystonerealtyadvisor.com/privacy</loc></url>
+</urlset>

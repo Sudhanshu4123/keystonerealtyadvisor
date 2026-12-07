@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Google Consent Mode v2 (Default Configuration) -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+
+    // Read saved consent from localStorage if available
+    var savedConsent = 'denied';
+    try {
+      if (localStorage.getItem('keystone_cookie_consent') === 'accepted') {
+        savedConsent = 'granted';
+      }
+    } catch (e) { }
+
+    gtag('consent', 'default', {
+      'ad_storage': savedConsent,
+      'ad_user_data': savedConsent,
+      'ad_personalization': savedConsent,
+      'analytics_storage': savedConsent,
+      'wait_for_update': 500
+    });
+
+    // Defer third-party tags to prevent render blocking and optimize FCP / LCP
+    // Never load third-party analytics/session-replay on sensitive auth or admin routes
+    var isSensitiveRoute = /^\/(reset-password|forgot-password|login|register|admin|dashboard)(\/|$)/i.test(window.location.pathname);
+    var analyticsLoaded = false;
+    function initAnalyticsScripts() {
+      if (analyticsLoaded || isSensitiveRoute) return;
+      analyticsLoaded = true;
+
+      // Google Tag Manager
+      (function (w, d, s, l, i) {
+        w[l] = w[l] || []; w[l].push({
+          'gtm.start':
+            new Date().getTime(), event: 'gtm.js'
+        }); var f = d.getElementsByTagName(s)[0],
+          j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+            'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+      })(window, document, 'script', 'dataLayer', 'GTM-NWK5WD3S');
+
+      // Google tag (gtag.js)
+      var gt = document.createElement('script');
+      gt.async = true;
+      gt.src = 'https://www.googletagmanager.com/gtag/js?id=G-WWLV22CZ5G';
+      document.head.appendChild(gt);
+      gtag('js', new Date());
+      gtag('config', 'G-WWLV22CZ5G');
+
+      // Microsoft Clarity Analytics
+      (function (c, l, a, r, i, t, y) {
+        c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments) };
+        t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+        y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+      })(window, document, "clarity", "script", "yjkokvsg26");
+
+      ['scroll', 'touchstart', 'pointerdown', 'keydown'].forEach(function (ev) {
+        window.removeEventListener(ev, initAnalyticsScripts, { passive: true });
+      });
+    }
+
+    if (!isSensitiveRoute) {
+      ['scroll', 'touchstart', 'pointerdown', 'keydown'].forEach(function (ev) {
+        window.addEventListener(ev, initAnalyticsScripts, { passive: true, once: true });
+      });
+
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(initAnalyticsScripts, { timeout: 4500 });
+      } else {
+        setTimeout(initAnalyticsScripts, 4500);
+      }
+    }
+  </script>
+
+  <!-- Google Search & Browser Favicons (Compliant with Google Favicon Guidelines) -->
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+  <!-- LLM / AI Search Engine (AEO) Discovery -->
+  <link rel="help" type="text/plain" href="/llms.txt" title="LLM Context" />
+  <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Full LLM Knowledge Base" />
+
+  <!-- Primary Meta Tags & Canonical URL -->
+  <link rel="canonical" href="https://keystonerealtyadvisor.com/" />
+  <title>Real Estate Advisory in Delhi NCR &amp; Mumbai | Keystone Realty</title>
+  <meta name="description"
+    content="Verified flats, builder floors, villas, and commercial properties in Delhi NCR &amp; Mumbai with RERA due diligence and guided site visits. Call +91 9911956274." />
+  <meta name="author" content="Keystone Realty Advisor" />
+  <meta name="theme-color" content="#0B132B" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+
+  <!-- Bing Webmaster Verification -->
+  <meta name="msvalidate.01" content="B8CB4F570ADD1E9189C2E724DC8F41E7" />
+
+  <!-- Open Graph / Facebook / LinkedIn -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Keystone Realty Advisor" />
+  <meta property="og:title" content="Real Estate Advisory in Delhi NCR &amp; Mumbai | Keystone Realty" />
+  <meta property="og:description"
+    content="Verified flats, builder floors, villas, and commercial properties in Delhi NCR &amp; Mumbai with RERA due diligence and guided site visits. Call +91 9911956274." />
+  <meta property="og:url" content="https://keystonerealtyadvisor.com/" />
+  <meta property="og:image" content="https://keystonerealtyadvisor.com/keystone-logo.png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+
+  <!-- Twitter Cards (the logo is square, so use the "summary" card, not "summary_large_image") -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Real Estate Advisory in Delhi NCR &amp; Mumbai | Keystone Realty" />
+  <meta name="twitter:description"
+    content="Verified flats, builder floors, villas, and commercial properties in Delhi NCR &amp; Mumbai with RERA due diligence and guided site visits. Call +91 9911956274." />
+  <meta name="twitter:image" content="https://keystonerealtyadvisor.com/keystone-logo.png" />
+
+  <!-- Preload Critical Header Logo for Fast Mobile FCP -->
+  <link rel="preload" as="image" type="image/webp" href="/keystone-logo-sm.webp" fetchpriority="high" />
+
+  <!-- Google Fonts - Preconnected & Non-blocking Swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  </noscript>
+
+  <!-- Site-wide structured data: the ONLY Organization/WebSite definition. Page components must reference
+       "https://keystonerealtyadvisor.com/#organization" by @id instead of redefining it. -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "RealEstateAgent",
+          "@id": "https://keystonerealtyadvisor.com/#organization",
+          "name": "Keystone Realty Advisor",
+          "url": "https://keystonerealtyadvisor.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://keystonerealtyadvisor.com/keystone-logo.png",
+            "width": 512,
+            "height": 512
+          },
+          "image": "https://keystonerealtyadvisor.com/keystone-logo.png",
+          "description": "Real estate advisory and property consultancy helping buyers, tenants, and investors with verified residential apartments, builder floors, luxury villas, and commercial spaces in Delhi NCR and Mumbai.",
+          "telephone": "+919911956274",
+          "email": "keystonexhelpdesk@gmail.com",
+          "contactPoint": [
+            {
+              "@type": "ContactPoint",
+              "contactType": "customer service",
+              "telephone": "+91-11-45636766",
+              "email": "keystonexhelpdesk@gmail.com",
+              "areaServed": "IN",
+              "availableLanguage": ["en", "hi"]
+            },
+            {
+              "@type": "ContactPoint",
+              "contactType": "sales",
+              "telephone": "+919911956274",
+              "email": "keystonexhelpdesk@gmail.com",
+              "areaServed": "IN",
+              "availableLanguage": ["en", "hi"]
+            }
+          ],
+          "address": {
+            "@type": "PostalAddress",
+            "addressCountry": "IN"
+          },
+          "areaServed": [
+            { "@type": "City", "name": "Gurugram" },
+            { "@type": "City", "name": "New Delhi" },
+            { "@type": "City", "name": "Noida" },
+            { "@type": "City", "name": "Mumbai" }
+          ],
+          "sameAs": [
+            "https://www.facebook.com/profile.php?id=61594316288306",
+            "https://www.instagram.com/keystonerealty_advisors"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://keystonerealtyadvisor.com/#website",
+          "url": "https://keystonerealtyadvisor.com/",
+          "name": "Keystone Realty Advisor",
+          "inLanguage": "en-IN",
+          "publisher": {
+            "@id": "https://keystonerealtyadvisor.com/#organization"
+          },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://keystonerealtyadvisor.com/properties?query={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
+        }
+      ]
+    }
+    </script>
+</head>
+
+<body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NWK5WD3S" height="0" width="0"
+      style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
+</html>

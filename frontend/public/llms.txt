@@ -1,0 +1,24 @@
+# Keystone Realty Advisor
+
+> Keystone Realty Advisor is an independent real estate consultancy serving buyers, tenants, and investors across Delhi NCR (New Delhi, Dwarka, Gurugram, Noida) and Mumbai with residential, builder-floor, villa, and commercial property advisory. Contact: +91 11 4563 6766 (Corporate Desk), +91 9911956274 (Helpline / WhatsApp), keystonexhelpdesk@gmail.com (Mon-Sat, 9:30 AM - 6:30 PM IST).
+
+## Core Navigation & Advisory
+- [Properties Directory](https://keystonerealtyadvisor.com/properties): Search verified residential and commercial listings for sale, rent, or lease.
+- [Featured Projects](https://keystonerealtyadvisor.com/projects): Explore new residential and commercial developments with configurations and floor plans.
+- [Advisory Services](https://keystonerealtyadvisor.com/advisory): Residential acquisition, commercial leasing, legal due diligence, valuation, and NRI desk.
+- [Contact & Site Visits](https://keystonerealtyadvisor.com/contact): Schedule a property viewing or consultation with an advisor.
+
+## City & Category Hubs
+- [Properties in Gurugram](https://keystonerealtyadvisor.com/properties-in-gurugram): Buy or rent flats, builder floors, villas, and commercial properties in Gurugram.
+- [2 BHK Flats in Gurgaon](https://keystonerealtyadvisor.com/2-bhk-flats-in-gurgaon): Verified 2 BHK apartments across Gurugram sectors.
+- [3 BHK Flats in Gurgaon](https://keystonerealtyadvisor.com/3-bhk-flats-in-gurgaon): Verified 3 BHK apartments across Gurugram sectors.
+- [4 BHK Flats in Gurgaon](https://keystonerealtyadvisor.com/4-bhk-flats-in-gurgaon): Verified 4 BHK luxury residences in Gurugram.
+- [Builder Floors in Gurgaon](https://keystonerealtyadvisor.com/builder-floors-in-gurgaon): Low-rise independent builder floors across DLF Phases and Golf Course Extension.
+- [Properties in Delhi](https://keystonerealtyadvisor.com/properties-in-delhi): Residential apartments, builder floors, villas, and commercial spaces in Delhi.
+- [Flats for Sale in Dwarka](https://keystonerealtyadvisor.com/flats-for-sale-in-dwarka): CGHS and DDA apartments for sale across Dwarka sectors.
+- [Properties in Noida](https://keystonerealtyadvisor.com/properties-in-noida): Residential properties for sale and rent in Noida and Greater Noida.
+
+## Policies & Discovery
+- [Privacy Policy](https://keystonerealtyadvisor.com/privacy): Data protection and privacy notice.
+- [Terms & Conditions](https://keystonerealtyadvisor.com/terms): Portal and advisory terms of use.
+- [XML Sitemap](https://keystonerealtyadvisor.com/sitemap.xml): Complete machine-readable index of public pages.
