@@ -1669,11 +1669,10 @@ export default function HomePage() {
                     aria-haspopup="listbox"
                   >
                     <span
-                      className={`hero-99-dropdown-label ${
-                        activeTab === 'COMMERCIAL' && commercialMode === 'LEASE'
-                          ? 'hero-99-dropdown-label--compact'
-                          : ''
-                      }`}
+                      className={`hero-99-dropdown-label ${activeTab === 'COMMERCIAL' && commercialMode === 'LEASE'
+                        ? 'hero-99-dropdown-label--compact'
+                        : ''
+                        }`}
                     >
                       {currentTypeLabel}
                     </span>
@@ -2981,97 +2980,97 @@ export default function HomePage() {
                 )}
               </div>
             )}
+          </div>
+        </div>
+      </div>
+
+      {voiceModalOpen && (
+        <div
+          className="hero-99-voice-overlay"
+          onClick={closeVoiceModal}
+          role="presentation"
+        >
+          <div
+            className="hero-99-voice-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Voice Search"
+          >
+            <button
+              type="button"
+              className="hero-99-voice-close-btn"
+              onClick={closeVoiceModal}
+              aria-label="Close voice search"
+            >
+              <X size={22} />
+            </button>
+
+            <h3 className="hero-99-voice-title">
+              {isListening
+                ? 'Listening...'
+                : voiceTranscript
+                  ? 'Heard your search'
+                  : voiceError
+                    ? 'Voice Search'
+                    : 'Tap mic to speak'}
+            </h3>
+
+            {voiceTranscript && (
+              <div className="hero-99-voice-transcript-box" aria-live="polite">
+                <span className="hero-99-voice-transcript-label">Recognizing:</span>
+                <span className="hero-99-voice-transcript-text">
+                  "{voiceTranscript}"
+                  {isListening && <span className="hero-99-voice-cursor" aria-hidden="true" />}
+                </span>
+              </div>
+            )}
+
+            <div className="hero-99-voice-try-wrap">
+              <div className="hero-99-voice-try-label">Try Saying</div>
+              <div className="hero-99-voice-prompts" key={voicePromptIdx}>
+                {VOICE_SEARCH_PROMPTS[voicePromptIdx].map((promptText) => (
+                  <button
+                    key={promptText}
+                    type="button"
+                    className="hero-99-voice-prompt-btn"
+                    onClick={() => {
+                      const cleanText = promptText.replace(/^["“]|["”]$/g, '');
+                      setSearchParams((prev) => ({ ...prev, query: cleanText }));
+                      closeVoiceModal();
+                    }}
+                  >
+                    {promptText}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {voiceError && (
+              <div className="hero-99-voice-error" role="alert">
+                {voiceError}
+              </div>
+            )}
+
+            <div className="hero-99-voice-mic-wrap">
+              <button
+                type="button"
+                className={`hero-99-voice-mic-btn ${isListening ? 'listening' : ''}`}
+                onClick={
+                  isListening
+                    ? () => recognitionRef.current?.stop()
+                    : startVoiceRecognition
+                }
+                aria-label={isListening ? 'Stop listening' : 'Start listening'}
+              >
+                <Mic size={26} />
+              </button>
             </div>
           </div>
         </div>
+      )}
 
-        {voiceModalOpen && (
-          <div
-            className="hero-99-voice-overlay"
-            onClick={closeVoiceModal}
-            role="presentation"
-          >
-            <div
-              className="hero-99-voice-modal"
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Voice Search"
-            >
-              <button
-                type="button"
-                className="hero-99-voice-close-btn"
-                onClick={closeVoiceModal}
-                aria-label="Close voice search"
-              >
-                <X size={22} />
-              </button>
-
-              <h3 className="hero-99-voice-title">
-                {isListening
-                  ? 'Listening...'
-                  : voiceTranscript
-                    ? 'Heard your search'
-                    : voiceError
-                      ? 'Voice Search'
-                      : 'Tap mic to speak'}
-              </h3>
-
-              {voiceTranscript && (
-                <div className="hero-99-voice-transcript-box" aria-live="polite">
-                  <span className="hero-99-voice-transcript-label">Recognizing:</span>
-                  <span className="hero-99-voice-transcript-text">
-                    "{voiceTranscript}"
-                    {isListening && <span className="hero-99-voice-cursor" aria-hidden="true" />}
-                  </span>
-                </div>
-              )}
-
-              <div className="hero-99-voice-try-wrap">
-                <div className="hero-99-voice-try-label">Try Saying</div>
-                <div className="hero-99-voice-prompts" key={voicePromptIdx}>
-                  {VOICE_SEARCH_PROMPTS[voicePromptIdx].map((promptText) => (
-                    <button
-                      key={promptText}
-                      type="button"
-                      className="hero-99-voice-prompt-btn"
-                      onClick={() => {
-                        const cleanText = promptText.replace(/^["“]|["”]$/g, '');
-                        setSearchParams((prev) => ({ ...prev, query: cleanText }));
-                        closeVoiceModal();
-                      }}
-                    >
-                      {promptText}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {voiceError && (
-                <div className="hero-99-voice-error" role="alert">
-                  {voiceError}
-                </div>
-              )}
-
-              <div className="hero-99-voice-mic-wrap">
-                <button
-                  type="button"
-                  className={`hero-99-voice-mic-btn ${isListening ? 'listening' : ''}`}
-                  onClick={
-                    isListening
-                      ? () => recognitionRef.current?.stop()
-                      : startVoiceRecognition
-                  }
-                  aria-label={isListening ? 'Stop listening' : 'Start listening'}
-                >
-                  <Mic size={26} />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <style>{`
+      <style>{`
           /* Full-Bleed Delhi NCR Project Showcase Hero Banner */
           .hero-99-banner-section {
             position: relative;

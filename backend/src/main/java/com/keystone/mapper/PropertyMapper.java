@@ -9,8 +9,10 @@ import org.springframework.stereotype.Component;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -20,38 +22,55 @@ public class PropertyMapper {
     private static final Pattern NONLATIN = Pattern.compile("[^\\w-]");
     private static final Pattern WHITESPACE = Pattern.compile("[\\s]");
 
-    public String generateSlug(String title, String location, String city, Long id) {
-        StringBuilder sb = new StringBuilder();
-        String lowerTitle = title != null ? title.toLowerCase() : "";
-        String lowerLoc = location != null ? location.toLowerCase() : "";
-        String lowerCity = city != null ? city.toLowerCase() : "";
-
-        if (title != null && !title.trim().isEmpty()) {
-            sb.append(title.trim());
-        }
-        if (location != null && !location.trim().isEmpty() && !lowerTitle.contains(lowerLoc.trim())) {
-            sb.append(" ").append(location.trim());
-        }
-        if (city != null && !city.trim().isEmpty() && !lowerTitle.contains(lowerCity.trim()) && !lowerLoc.contains(lowerCity.trim())) {
-            sb.append(" ").append(city.trim());
-        }
-        String text = sb.length() > 0 ? sb.toString() : "property";
-        String nowhitespace = WHITESPACE.matcher(text).replaceAll("-");
+    private String cleanSlugPart(String raw) {
+        if (raw == null || raw.isBlank()) return "";
+        String nowhitespace = WHITESPACE.matcher(raw.trim()).replaceAll("-");
         String normalized = Normalizer.normalize(nowhitespace, Normalizer.Form.NFD);
-        String cleanSlug = NONLATIN.matcher(normalized).replaceAll("").toLowerCase(Locale.ENGLISH).replaceAll("-+", "-").replaceAll("^-|-$", "");
+        return NONLATIN.matcher(normalized).replaceAll("").toLowerCase(Locale.ENGLISH)
+                .replaceAll("-+", "-")
+                .replaceAll("^-|-$", "");
+    }
 
-        // Token deduplication to avoid repetitive slugs (e.g. gurgaon-gurgaon)
-        String[] tokens = cleanSlug.split("-");
-        StringBuilder deduped = new StringBuilder();
-        String lastToken = "";
-        for (String t : tokens) {
-            if (!t.isEmpty() && !t.equals(lastToken)) {
-                if (deduped.length() > 0) deduped.append("-");
-                deduped.append(t);
-                lastToken = t;
+    public String generateSlug(String title, String location, String city, Long id) {
+        List<String> finalTokens = new ArrayList<>();
+        Set<String> seenTokens = new HashSet<>();
+
+        String titleSlug = cleanSlugPart(title);
+        if (!titleSlug.isEmpty()) {
+            String prev = "";
+            for (String t : titleSlug.split("-")) {
+                if (!t.isEmpty() && !t.equals(prev)) {
+                    finalTokens.add(t);
+                    seenTokens.add(t);
+                    prev = t;
+                }
             }
         }
-        String result = deduped.toString();
+
+        for (String extraPart : new String[]{location, city}) {
+            String partSlug = cleanSlugPart(extraPart);
+            if (!partSlug.isEmpty()) {
+                for (String t : partSlug.split("-")) {
+                    if (!t.isEmpty() && !seenTokens.contains(t)) {
+                        finalTokens.add(t);
+                        seenTokens.add(t);
+                    }
+                }
+            }
+        }
+
+        StringBuilder joined = new StringBuilder();
+        for (String t : finalTokens) {
+            if (joined.length() > 0 && joined.length() + 1 + t.length() > 90) {
+                break;
+            }
+            if (joined.length() > 0) {
+                joined.append("-");
+            }
+            joined.append(t);
+        }
+
+        String result = joined.toString();
         return result.isEmpty() ? ("property-" + (id != null ? id : "listing")) : result;
     }
 
@@ -128,7 +147,8 @@ public class PropertyMapper {
         List<String> items = new ArrayList<>();
         if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
             String inner = trimmed.substring(1, trimmed.length() - 1).trim();
-            if (inner.isEmpty()) return null;
+            if (inner.isEmpty())
+                return null;
             for (String part : inner.split(",")) {
                 String cleaned = part.trim().replaceAll("^\"|\"$", "").trim();
                 if (!cleaned.isEmpty()) {
@@ -143,7 +163,8 @@ public class PropertyMapper {
                 }
             }
         }
-        if (items.isEmpty()) return null;
+        if (items.isEmpty())
+            return null;
         return "[" + items.stream()
                 .distinct()
                 .map(s -> "\"" + s.replace("\\", "").replace("\"", "") + "\"")
@@ -151,21 +172,30 @@ public class PropertyMapper {
     }
 
     private void applyExtendedCommercialFields(Property property, PropertyRequest request) {
-        property.setPostedBy(request.getPostedBy() != null && !request.getPostedBy().isBlank() ? request.getPostedBy().trim() : null);
+        property.setPostedBy(
+                request.getPostedBy() != null && !request.getPostedBy().isBlank() ? request.getPostedBy().trim()
+                        : null);
         property.setPropertySubType(request.getPropertySubType() != null && !request.getPropertySubType().isBlank()
-                ? request.getPropertySubType().trim().toUpperCase(Locale.ENGLISH) : null);
+                ? request.getPropertySubType().trim().toUpperCase(Locale.ENGLISH)
+                : null);
         property.setOfficeType(request.getOfficeType() != null && !request.getOfficeType().isBlank()
-                ? request.getOfficeType().trim().toUpperCase(Locale.ENGLISH) : null);
+                ? request.getOfficeType().trim().toUpperCase(Locale.ENGLISH)
+                : null);
         property.setSeats(request.getSeats());
         property.setSeatTypes(normalizeJsonArrayField(request.getSeatTypes()));
         property.setCoworkingPlan(request.getCoworkingPlan() != null && !request.getCoworkingPlan().isBlank()
-                ? request.getCoworkingPlan().trim().toUpperCase(Locale.ENGLISH) : null);
+                ? request.getCoworkingPlan().trim().toUpperCase(Locale.ENGLISH)
+                : null);
         property.setSituatedIn(normalizeJsonArrayField(request.getSituatedIn()));
         property.setBusinessTypes(normalizeJsonArrayField(request.getBusinessTypes()));
         property.setInvestmentOptions(normalizeJsonArrayField(request.getInvestmentOptions()));
         property.setGradeA(Boolean.TRUE.equals(request.getGradeA()));
-        property.setReraNumber(request.getReraNumber() != null && !request.getReraNumber().isBlank() ? request.getReraNumber().trim() : null);
-        property.setPossessionDate(request.getPossessionDate() != null && !request.getPossessionDate().isBlank() ? request.getPossessionDate().trim() : null);
+        property.setReraNumber(
+                request.getReraNumber() != null && !request.getReraNumber().isBlank() ? request.getReraNumber().trim()
+                        : null);
+        property.setPossessionDate(request.getPossessionDate() != null && !request.getPossessionDate().isBlank()
+                ? request.getPossessionDate().trim()
+                : null);
         property.setIsFeatured(Boolean.TRUE.equals(request.getIsFeatured()));
     }
 
@@ -228,7 +258,8 @@ public class PropertyMapper {
         if (request.getSlug() != null && !request.getSlug().trim().isEmpty()) {
             property.setSlug(request.getSlug().trim());
         } else if (property.getSlug() == null || property.getSlug().trim().isEmpty()) {
-            property.setSlug(generateSlug(request.getTitle(), request.getLocation(), request.getCity(), property.getId()));
+            property.setSlug(
+                    generateSlug(request.getTitle(), request.getLocation(), request.getCity(), property.getId()));
         }
     }
 
@@ -345,7 +376,6 @@ public class PropertyMapper {
                 image.getId(),
                 image.getImagePath(),
                 image.getIsPrimary(),
-                image.getCreatedAt()
-        );
+                image.getCreatedAt());
     }
 }

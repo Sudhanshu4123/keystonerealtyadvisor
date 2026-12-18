@@ -8,14 +8,14 @@ import java.util.List;
 
 @Entity
 @Table(name = "properties", indexes = {
-    @Index(name = "idx_prop_slug", columnList = "slug"),
-    @Index(name = "idx_prop_city", columnList = "city"),
-    @Index(name = "idx_prop_location", columnList = "location"),
-    @Index(name = "idx_prop_price", columnList = "price"),
-    @Index(name = "idx_prop_type", columnList = "property_type"),
-    @Index(name = "idx_prop_listing_type", columnList = "listing_type"),
-    @Index(name = "idx_prop_status", columnList = "status"),
-    @Index(name = "idx_prop_created", columnList = "created_at")
+        @Index(name = "idx_prop_slug", columnList = "slug"),
+        @Index(name = "idx_prop_city", columnList = "city"),
+        @Index(name = "idx_prop_location", columnList = "location"),
+        @Index(name = "idx_prop_price", columnList = "price"),
+        @Index(name = "idx_prop_type", columnList = "property_type"),
+        @Index(name = "idx_prop_listing_type", columnList = "listing_type"),
+        @Index(name = "idx_prop_status", columnList = "status"),
+        @Index(name = "idx_prop_created", columnList = "created_at")
 })
 public class Property {
 
@@ -189,7 +189,8 @@ public class Property {
     @Column(name = "additional_info", columnDefinition = "TEXT")
     private String additionalInfo;
 
-    // Extended Commercial / Plot / Advisory Search Fields (All nullable for schema safety)
+    // Extended Commercial / Plot / Advisory Search Fields (All nullable for schema
+    // safety)
     @Column(name = "posted_by", length = 50)
     private String postedBy;
 
@@ -283,7 +284,8 @@ public class Property {
         String text = sb.length() > 0 ? sb.toString() : "property";
         String nowhitespace = text.replaceAll("[\\s]+", "-");
         String normalized = java.text.Normalizer.normalize(nowhitespace, java.text.Normalizer.Form.NFD);
-        String cleanSlug = normalized.replaceAll("[^\\w-]", "").toLowerCase(java.util.Locale.ENGLISH).replaceAll("-+", "-").replaceAll("^-|-$", "");
+        String cleanSlug = normalized.replaceAll("[^\\w-]", "").toLowerCase(java.util.Locale.ENGLISH)
+                .replaceAll("-+", "-").replaceAll("^-|-$", "");
         return cleanSlug.isEmpty() ? ("property-" + (id != null ? id : System.currentTimeMillis())) : cleanSlug;
     }
 
@@ -786,42 +788,107 @@ public class Property {
         this.additionalInfo = additionalInfo;
     }
 
-    public String getPostedBy() { return postedBy; }
-    public void setPostedBy(String postedBy) { this.postedBy = postedBy; }
+    public String getPostedBy() {
+        return postedBy;
+    }
 
-    public String getPropertySubType() { return propertySubType; }
-    public void setPropertySubType(String propertySubType) { this.propertySubType = propertySubType; }
+    public void setPostedBy(String postedBy) {
+        this.postedBy = postedBy;
+    }
 
-    public String getOfficeType() { return officeType; }
-    public void setOfficeType(String officeType) { this.officeType = officeType; }
+    public String getPropertySubType() {
+        return propertySubType;
+    }
 
-    public Integer getSeats() { return seats; }
-    public void setSeats(Integer seats) { this.seats = seats; }
+    public void setPropertySubType(String propertySubType) {
+        this.propertySubType = propertySubType;
+    }
 
-    public String getSeatTypes() { return seatTypes; }
-    public void setSeatTypes(String seatTypes) { this.seatTypes = seatTypes; }
+    public String getOfficeType() {
+        return officeType;
+    }
 
-    public String getCoworkingPlan() { return coworkingPlan; }
-    public void setCoworkingPlan(String coworkingPlan) { this.coworkingPlan = coworkingPlan; }
+    public void setOfficeType(String officeType) {
+        this.officeType = officeType;
+    }
 
-    public String getSituatedIn() { return situatedIn; }
-    public void setSituatedIn(String situatedIn) { this.situatedIn = situatedIn; }
+    public Integer getSeats() {
+        return seats;
+    }
 
-    public String getBusinessTypes() { return businessTypes; }
-    public void setBusinessTypes(String businessTypes) { this.businessTypes = businessTypes; }
+    public void setSeats(Integer seats) {
+        this.seats = seats;
+    }
 
-    public String getInvestmentOptions() { return investmentOptions; }
-    public void setInvestmentOptions(String investmentOptions) { this.investmentOptions = investmentOptions; }
+    public String getSeatTypes() {
+        return seatTypes;
+    }
 
-    public Boolean getGradeA() { return gradeA; }
-    public void setGradeA(Boolean gradeA) { this.gradeA = gradeA; }
+    public void setSeatTypes(String seatTypes) {
+        this.seatTypes = seatTypes;
+    }
 
-    public String getReraNumber() { return reraNumber; }
-    public void setReraNumber(String reraNumber) { this.reraNumber = reraNumber; }
+    public String getCoworkingPlan() {
+        return coworkingPlan;
+    }
 
-    public String getPossessionDate() { return possessionDate; }
-    public void setPossessionDate(String possessionDate) { this.possessionDate = possessionDate; }
+    public void setCoworkingPlan(String coworkingPlan) {
+        this.coworkingPlan = coworkingPlan;
+    }
 
-    public Boolean getIsFeatured() { return isFeatured; }
-    public void setIsFeatured(Boolean isFeatured) { this.isFeatured = isFeatured; }
+    public String getSituatedIn() {
+        return situatedIn;
+    }
+
+    public void setSituatedIn(String situatedIn) {
+        this.situatedIn = situatedIn;
+    }
+
+    public String getBusinessTypes() {
+        return businessTypes;
+    }
+
+    public void setBusinessTypes(String businessTypes) {
+        this.businessTypes = businessTypes;
+    }
+
+    public String getInvestmentOptions() {
+        return investmentOptions;
+    }
+
+    public void setInvestmentOptions(String investmentOptions) {
+        this.investmentOptions = investmentOptions;
+    }
+
+    public Boolean getGradeA() {
+        return gradeA;
+    }
+
+    public void setGradeA(Boolean gradeA) {
+        this.gradeA = gradeA;
+    }
+
+    public String getReraNumber() {
+        return reraNumber;
+    }
+
+    public void setReraNumber(String reraNumber) {
+        this.reraNumber = reraNumber;
+    }
+
+    public String getPossessionDate() {
+        return possessionDate;
+    }
+
+    public void setPossessionDate(String possessionDate) {
+        this.possessionDate = possessionDate;
+    }
+
+    public Boolean getIsFeatured() {
+        return isFeatured;
+    }
+
+    public void setIsFeatured(Boolean isFeatured) {
+        this.isFeatured = isFeatured;
+    }
 }

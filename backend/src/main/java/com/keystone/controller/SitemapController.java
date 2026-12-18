@@ -9,8 +9,10 @@ import com.keystone.repository.ProjectRepository;
 import com.keystone.repository.PropertyRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import java.util.concurrent.TimeUnit;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -158,6 +160,8 @@ public class SitemapController {
 
         xml.append("</urlset>");
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(30, TimeUnit.MINUTES).cachePublic())
+                .header("X-Content-Type-Options", "nosniff")
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xml.toString());
     }

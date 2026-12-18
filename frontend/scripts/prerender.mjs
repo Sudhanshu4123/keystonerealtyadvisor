@@ -43,7 +43,7 @@ function optimizeH1(title = '') {
   let clean = title.replace(/\s+/g, ' ').trim();
   clean = clean.replace(/\b(gurgaon|gurugram|delhi|noida|mumbai)\b[,\s]+\b\1\b/gi, '$1');
   clean = clean.replace(/,\s*,/g, ',');
-  
+
   if (clean.length <= 70) return clean;
 
   const parts = clean.split(',').map((p) => p.trim()).filter(Boolean);
@@ -74,9 +74,10 @@ function countWords(html = '') {
   return text ? text.split(/\s+/).filter(Boolean).length : 0;
 }
 
-// Fetch properties from live sitemap or fallback to local snapshot
-async function loadProperties() {
+// Fetch properties and projects from live sitemap or fallback snapshots
+async function loadSitemapData() {
   let properties = [];
+  let projects = [];
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3500);
@@ -86,20 +87,24 @@ async function loadProperties() {
       const xml = await res.text();
       const blocks = xml.split('<url>');
       for (const b of blocks) {
-        const locMatch = b.match(/<loc>https:\/\/keystonerealtyadvisor\.com\/properties\/([^<]+)<\/loc>/);
-        if (!locMatch) continue;
-        const slug = locMatch[1].trim();
+        const propMatch = b.match(/<loc>https:\/\/keystonerealtyadvisor\.com\/properties\/([^<]+)<\/loc>/);
+        const projMatch = b.match(/<loc>https:\/\/keystonerealtyadvisor\.com\/projects\/([^<]+)<\/loc>/);
         const titleMatch = b.match(/<image:title>([\s\S]*?)<\/image:title>/);
         const imgMatch = b.match(/<image:loc>([\s\S]*?)<\/image:loc>/);
         const rawTitle = titleMatch ? titleMatch[1].trim() : '';
         const img = imgMatch ? imgMatch[1].trim() : '';
-        let displayTitle = rawTitle;
-        if (!displayTitle) {
-          displayTitle = slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+        if (propMatch) {
+          const slug = propMatch[1].trim();
+          const displayTitle = rawTitle || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+          properties.push({ slug, title: displayTitle, image: img });
+        } else if (projMatch) {
+          const slug = projMatch[1].trim();
+          const displayName = rawTitle || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+          projects.push({ slug, name: displayName, coverImageUrl: img });
         }
-        properties.push({ slug, title: displayTitle, image: img });
       }
-      console.log(`[prerender] Fetched ${properties.length} dynamic properties from live sitemap.`);
+      console.log(`[prerender] Fetched ${properties.length} dynamic properties and ${projects.length} projects from live sitemap.`);
     }
   } catch {
     // Network offline / timeout: use local snapshot
@@ -112,7 +117,148 @@ async function loadProperties() {
       console.log(`[prerender] Loaded ${properties.length} dynamic properties from local snapshot.`);
     }
   }
-  return properties;
+  return { properties, projects };
+}
+
+// Optimize <title> tags to stay cleanly within 60 characters without mid-word truncation
+function optimizeSeoTitle(rawTitle = '', suffix = ' | Keystone') {
+  let clean = String(rawTitle || '')
+    .replace(/\bINDEPENDENT HOUSE\b/gi, 'House')
+    .replace(/\bINDEPENDENT FLOOR\b/gi, 'Builder Floor')
+    .replace(/\bAPARTMENT\b/gi, 'Apartment')
+    .replace(/\bCOMMERCIAL\b/gi, 'Commercial')
+    .replace(/,\s*,+/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/,\s*$/, '');
+
+  // Remove consecutive duplicate city words like "Gurgaon, Gurgaon"
+  clean = clean.replace(/\b(Gurgaon|Gurugram|Delhi|Noida|Greater Noida|Mumbai)(?:\s*,\s*\1)+\b/gi, '$1');
+
+  const full = `${clean}${suffix}`;
+  if (full.length <= 60) return full;
+
+  const maxBody = 60 - suffix.length;
+  if (clean.length <= maxBody) return `${clean}${suffix}`;
+
+  // Try dropping trailing comma-separated sub-clauses until it fits <= maxBody
+  const parts = clean.split(',').map((p) => p.trim()).filter(Boolean);
+  while (parts.length > 1 && parts.join(', ').length > maxBody) {
+    if (parts.length >= 3) {
+      parts.splice(parts.length - 2, 1); // preserve city at end while trimming verbose middle address
+    } else {
+      parts.pop();
+    }
+  }
+  let candidate = parts.join(', ');
+  if (candidate.length <= maxBody) return `${candidate}${suffix}`;
+
+  // Word-boundary trim without ellipsis
+  const slice = candidate.slice(0, maxBody);
+  const lastSpace = slice.lastIndexOf(' ');
+  const trimmed = (lastSpace > 24 ? slice.slice(0, lastSpace) : slice).replace(/[,-\s]+$/, '').trim();
+  return `${trimmed}${suffix}`;
+}
+
+// Generate distinct, topic-specific copy for programmatic landing pages (prevents near-duplicate 2/3/4 BHK pages)
+function buildProgrammaticRichHtml(slug, info, properties) {
+  const propertyLabel = info.propertyType ? info.propertyType.replace(/_/g, ' ') : 'Property';
+  const cityLabel = info.displayCity || 'Delhi NCR';
+  const isRent = info.listingType === 'RENT';
+  const isGurgaon = /gurgaon|gurugram/i.test(slug);
+  const isDelhi = /delhi|dwarka/i.test(slug);
+  const isNoida = /noida/i.test(slug);
+  const bhkMatch = slug.match(/^([234])-bhk-/i);
+  const bhkNum = bhkMatch ? bhkMatch[1] : null;
+
+  let sizingInsight = '';
+  let corridorFocus = '';
+  let buyerFit = '';
+
+  if (bhkNum === '2') {
+    sizingInsight = '2 BHK residences in Gurugram typically span 1,100 to 1,550 sq.ft. of super built-up area with 2 bathrooms, a utility balcony, and dedicated covered car parking.';
+    corridorFocus = 'High-liquidity 2 BHK communities are concentrated along Sohna Road (Sector 47–49), Golf Course Extension Road (Sector 62–65), New Gurgaon (Sector 81–95), and Dwarka Expressway (Sector 102–109).';
+    buyerFit = 'Ideal for nuclear families, corporate executives working in Cyber City or Udyog Vihar, and yield-focused investors seeking steady 3.5%–4.5% gross rental returns with low society maintenance.';
+  } else if (bhkNum === '3') {
+    sizingInsight = '3 BHK apartments in Gurugram generally range from 1,650 to 2,500 sq.ft., often featuring a servant/study room, three full bathrooms, dual balconies, and modular kitchen layouts.';
+    corridorFocus = 'Prime 3 BHK inventory spans Golf Course Extension Road (M3M Golfestate, Emaar Digi Homes, Conscient Parq), Dwarka Expressway (Krisumi, Sobha), and DLF Phase 2–4.';
+    buyerFit = 'Preferred by growing families and senior executives prioritizing clubhouse lifestyle amenities, power backup redundancy, reputed school access, and resilient end-user resale demand.';
+  } else if (bhkNum === '4') {
+    sizingInsight = '4 BHK luxury condominiums and penthouses in Gurugram span 2,700 to 5,500+ sq.ft. with private lift lobbies, wrap-around decks, VRV air conditioning, and multi-bay basement parking.';
+    corridorFocus = 'Flagship 4 BHK enclaves anchor Golf Course Road (DLF Phase 5, Belvedere), Sector 48 Sohna Road (Central Park Resorts), Sector 65 Golf Course Extension, and Sector 85–113 luxury townships.';
+    buyerFit = 'Tailored for CXOs, business owners, and NRI families seeking low-density ultra-luxury living, concierge services, golf/Aravalli views, and long-term generational wealth preservation.';
+  } else if (/villa/i.test(slug)) {
+    sizingInsight = `Independent luxury villas in ${cityLabel} sit on plots from 250 to 1,000+ sq. yards with landscaped private lawns, basement lounges, and gated 24x7 security.`;
+    corridorFocus = isDelhi
+      ? 'Sought-after villa and bungalow enclaves include Vasant Vihar, Shanti Niketan, Westend, Sainik Farms, and Chattarpur.'
+      : 'Gated villa townships lead along DLF Phase 1–4, Nirvana Country, Tata Primanti, and Sohna Road / Golf Course Extension.';
+    buyerFit = 'Built for buyers prioritizing complete land ownership, independent architecture, multi-generational privacy, and high-trust neighborhood pedigree.';
+  } else if (/builder-floor/i.test(slug)) {
+    sizingInsight = `Modern stilt-plus-four builder floors in ${cityLabel} deliver 1,800 to 4,500 sq.ft. single-floor living with private lift access, stilt parking, and roof-right options.`;
+    corridorFocus = isDelhi
+      ? 'Top builder-floor micro-markets include Greater Kailash I & II, Defence Colony, Panchsheel Park, Pitampura, Ashok Vihar, and Shalimar Bagh.'
+      : 'Established DLF Phase 1–4, Sushant Lok Phase 1, South City 1, and DDJAY Sector 63A floors lead Gurugram buyer demand.';
+    buyerFit = 'Favored by families who want independent floor privacy and larger room sizes without shared high-rise corridors.';
+  } else if (/commercial/i.test(slug)) {
+    sizingInsight = `Commercial inventory in ${cityLabel} spans Grade-A IT/corporate office floors, SCO plots, and high-street retail shops ranging from 400 sq.ft. lockable units to 25,000+ sq.ft. floor plates.`;
+    corridorFocus = isDelhi
+      ? 'Core Delhi commercial hubs include Connaught Place, Nehru Place, Jasola District Centre, and Netaji Subhash Place.'
+      : 'Institutional leasing concentrates across Cyber City, Golf Course Road, Cyber Hub Extension, and Southern Peripheral Road (SPR).';
+    buyerFit = 'Engineered for corporate occupiers and commercial investors targeting 6%–8.5% rental yields and long-term lease escalations.';
+  } else {
+    sizingInsight = `Verified ${propertyLabel.toLowerCase()} listings in ${cityLabel} cover curated carpet areas, transparent floor plans, and verified maintenance and parking schedules.`;
+    corridorFocus = isNoida
+      ? 'Key residential corridors include Sector 150 Expressway, Central Noida Sectors 74–79, and Greater Noida West.'
+      : isDelhi
+        ? 'Primary hubs cover South Delhi colonies, Dwarka Sectors 1–23, Rohini, and Pitampura.'
+        : 'Core micro-markets span Golf Course Road, Golf Course Extension, SPR, and Dwarka Expressway.';
+    buyerFit = isRent
+      ? 'Suited for corporate tenants and families looking for inspected ready-to-move homes with transparent owner lease agreements.'
+      : 'Structured for homebuyers and investors requiring RERA checks, encumbrance verification, and fair market price benchmarking.';
+  }
+
+  // Filter matching live properties for genuine page-level relevance & internal linking
+  let matching = properties.filter((p) => {
+    const s = p.slug.toLowerCase();
+    if (isGurgaon && !/gurgaon|gurugram/.test(s)) return false;
+    if (isDelhi && !/delhi|dwarka|rohini|pitampura|ashok-vihar|shalimar-bagh/.test(s)) return false;
+    if (isNoida && !/noida/.test(s)) return false;
+    if (bhkNum && !new RegExp(`\\b${bhkNum}-bhk\\b`, 'i').test(s)) return false;
+    if (/for-rent/i.test(slug) && !/for-rent/i.test(s)) return false;
+    if (/for-sale/i.test(slug) && !/for-sale/i.test(s)) return false;
+    if (/builder-floor/i.test(slug) && !/floor|house/i.test(s)) return false;
+    return true;
+  });
+  if (matching.length === 0) {
+    matching = properties.filter((p) => {
+      const s = p.slug.toLowerCase();
+      if (isGurgaon) return /gurgaon|gurugram/.test(s);
+      if (isDelhi) return /delhi|dwarka/.test(s);
+      if (isNoida) return /noida/.test(s);
+      return true;
+    }).slice(0, 8);
+  } else {
+    matching = matching.slice(0, 10);
+  }
+
+  return `
+        <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">${escapeHtml(info.headingTitle)}: Sizes &amp; Micro-Markets</h2>
+          <p>${escapeHtml(sizingInsight)} ${escapeHtml(corridorFocus)}</p>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Who Should Consider ${escapeHtml(info.headingTitle)}?</h2>
+          <p>${escapeHtml(buyerFit)}</p>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            <li style="margin-bottom: 0.5rem;"><strong>Verified Dimensions &amp; Plans:</strong> Carpet area, super area, balcony count, and parking bays confirmed prior to site inspection.</li>
+            <li style="margin-bottom: 0.5rem;"><strong>Title &amp; RERA Due Diligence:</strong> Complete ownership chain, builder approvals, and RERA/OC compliance checked by our advisory desk.</li>
+            <li style="margin-bottom: 0.5rem;"><strong>Direct Negotiation Support:</strong> Comparative recent-registry pricing benchmarks in ${escapeHtml(cityLabel)} before making an offer.</li>
+          </ul>
+          ${matching.length > 0 ? `
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Matching ${escapeHtml(info.headingTitle)} Listings</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${matching.map((p) => `<li style="margin-bottom: 0.5rem;"><a href="/properties/${escapeAttr(p.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(p.title)}</strong></a></li>`).join('')}
+          </ul>` : ''}
+        </section>
+      `;
 }
 
 // Global crawlable footer navigation linking to all 26 core and programmatic pages
@@ -121,11 +267,12 @@ function renderGlobalFooterNav() {
     <footer style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #CBD5E1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 0.875rem; color: #475569;">
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
         <div>
-          <h4 style="font-size: 0.95rem; font-weight: 700; color: #0B132B; margin-bottom: 0.65rem;">Explore Keystone</h4>
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0B132B; margin-bottom: 0.65rem;">Explore Keystone</h3>
           <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; line-height: 1.6;">
             <li><a href="/" style="color: #1D4ED8; text-decoration: underline;">Home</a></li>
             <li><a href="/properties" style="color: #1D4ED8; text-decoration: underline;">All Verified Properties</a></li>
             <li><a href="/projects" style="color: #1D4ED8; text-decoration: underline;">Real Estate Projects</a></li>
+            <li><a href="/developers" style="color: #1D4ED8; text-decoration: underline;">Top Developers</a></li>
             <li><a href="/advisory" style="color: #1D4ED8; text-decoration: underline;">Advisory Services</a></li>
             <li><a href="/contact" style="color: #1D4ED8; text-decoration: underline;">Contact &amp; Site Visits</a></li>
             <li><a href="/terms" style="color: #1D4ED8; text-decoration: underline;">Terms &amp; Conditions</a></li>
@@ -133,7 +280,7 @@ function renderGlobalFooterNav() {
           </ul>
         </div>
         <div>
-          <h4 style="font-size: 0.95rem; font-weight: 700; color: #0B132B; margin-bottom: 0.65rem;">Gurugram Properties</h4>
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0B132B; margin-bottom: 0.65rem;">Gurugram Properties</h3>
           <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; line-height: 1.6;">
             <li><a href="/properties-in-gurugram" style="color: #1D4ED8; text-decoration: underline;">Properties in Gurugram</a></li>
             <li><a href="/flats-for-rent-in-gurugram" style="color: #1D4ED8; text-decoration: underline;">Flats for Rent in Gurugram</a></li>
@@ -147,7 +294,7 @@ function renderGlobalFooterNav() {
           </ul>
         </div>
         <div>
-          <h4 style="font-size: 0.95rem; font-weight: 700; color: #0B132B; margin-bottom: 0.65rem;">Delhi &amp; Dwarka Properties</h4>
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0B132B; margin-bottom: 0.65rem;">Delhi &amp; Dwarka Properties</h3>
           <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; line-height: 1.6;">
             <li><a href="/properties-in-delhi" style="color: #1D4ED8; text-decoration: underline;">Properties in Delhi</a></li>
             <li><a href="/flats-for-sale-in-delhi" style="color: #1D4ED8; text-decoration: underline;">Flats for Sale in Delhi</a></li>
@@ -159,7 +306,7 @@ function renderGlobalFooterNav() {
           </ul>
         </div>
         <div>
-          <h4 style="font-size: 0.95rem; font-weight: 700; color: #0B132B; margin-bottom: 0.65rem;">Noida Properties</h4>
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0B132B; margin-bottom: 0.65rem;">Noida Properties</h3>
           <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; line-height: 1.6;">
             <li><a href="/properties-in-noida" style="color: #1D4ED8; text-decoration: underline;">Properties in Noida</a></li>
             <li><a href="/flats-for-sale-in-noida" style="color: #1D4ED8; text-decoration: underline;">Flats for Sale in Noida</a></li>
@@ -195,12 +342,27 @@ async function main() {
   }
   fs.writeFileSync(path.join(distDir, 'app.html'), neutralSpaHtml, 'utf8');
 
-  // Load programmatic SEO configuration
+  // Load programmatic SEO configuration and featured fallback projects
   const cfgUrl = pathToFileURL(path.join(root, 'src/utils/programmaticSeoConfig.js')).href;
   const { PROGRAMMATIC_PAGES, parseProgrammaticSlug } = await import(cfgUrl);
+  const projUrl = pathToFileURL(path.join(root, 'src/data/fallbackProjects.js')).href;
+  const { FEATURED_PROJECTS } = await import(projUrl);
 
-  // Load dynamic properties first so directory pages and related links can be generated
-  const properties = await loadProperties();
+  // Load dynamic properties & projects first so directory pages and related links can be generated
+  const { properties, projects: sitemapProjects } = await loadSitemapData();
+
+  // Merge sitemap projects with bundled FEATURED_PROJECTS so key projects always prerender
+  const mergedProjectsMap = new Map();
+  for (const fp of FEATURED_PROJECTS) {
+    if (fp?.slug) mergedProjectsMap.set(fp.slug, fp);
+  }
+  for (const sp of sitemapProjects) {
+    if (sp?.slug) {
+      const existing = mergedProjectsMap.get(sp.slug);
+      mergedProjectsMap.set(sp.slug, existing ? { ...existing, ...sp, name: existing.name || sp.name } : sp);
+    }
+  }
+  const projects = Array.from(mergedProjectsMap.values());
 
   // 1. Static Core Pages Metadata & Rich Content (300+ words each)
   const corePages = [
@@ -210,6 +372,8 @@ async function main() {
       h1: 'Verified Real Estate Advisory & Premium Property Consultation',
       description: 'Verified flats, builder floors, villas, and commercial properties in Delhi NCR & Mumbai with RERA due diligence and guided site visits. Call +91 9911956274.',
       lead: 'Verified flats, builder floors, villas, and commercial properties in Delhi NCR & Mumbai with RERA due diligence and guided site visits.',
+      heroImage: '/hero-bg-skyline.jpg',
+      heroAlt: 'Keystone Realty Advisor Delhi NCR and Mumbai real estate skyline',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Premium Property Advisory Services</h2>
@@ -228,6 +392,10 @@ async function main() {
           <p>
             Unlike unverified open marketplaces crowded with duplicate listings, Keystone Realty Advisor pre-screens every developer inventory, builder floor, and resale mandate for clear title deeds, RERA registration, and realistic price benchmarks before recommending it to buyers or corporate tenants.
           </p>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Featured RERA Projects in Delhi NCR</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${projects.map((proj) => `<li style="margin-bottom: 0.5rem;"><a href="/projects/${escapeAttr(proj.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(proj.name)}</strong>${proj.locality ? ` — ${escapeHtml(proj.locality)}, ${escapeHtml(proj.city || 'Gurugram')}` : ''}</a></li>`).join('')}
+          </ul>
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Featured Verified Residences</h2>
           <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
             ${properties.slice(0, 10).map((p) => `<li style="margin-bottom: 0.5rem;"><a href="/properties/${escapeAttr(p.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(p.title)}</strong></a></li>`).join('')}
@@ -241,13 +409,15 @@ async function main() {
       h1: 'Explore Verified Real Estate Properties for Sale & Rent',
       description: 'Explore verified apartments, luxury builder floors, and residential homes for rent and sale with dedicated advisor support.',
       lead: 'Browse our full verified portfolio of premium residential apartments, independent builder floors, and villas across prime micro-markets.',
+      heroImage: '/hero-luxury-bg.jpg',
+      heroAlt: 'Verified luxury residential properties and apartments across Delhi NCR and Mumbai',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Comprehensive Real Estate Inventory</h2>
           <p>
             Finding the right property requires filtering through thousands of listings to identify genuine, legally verified properties that match your lifestyle requirements and financial goals. Keystone Realty Advisor presents an exclusive portfolio of residential apartments, spacious builder floors, luxury villas, and commercial assets available for both purchase and long-term lease. Each listing is represented with accurate carpet area dimensions, verified society maintenance structures, parking allocations, and clear ownership details.
           </p>
-          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Property Typologies & Configurations</h2>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Property Typologies &amp; Configurations</h2>
           <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
             <li style="margin-bottom: 0.5rem;"><strong>Society Apartments (2, 3 &amp; 4 BHK):</strong> Gated high-rise complexes featuring modern clubhouses, multi-tier security, power backup, and landscaped greens.</li>
             <li style="margin-bottom: 0.5rem;"><strong>Independent Builder Floors:</strong> Low-rise luxury floors offering dedicated stilt parking, private terrace rights, and individual lift access.</li>
@@ -406,9 +576,38 @@ async function main() {
           <p>
             Before recommending any project, our technical research desk analyzes environmental clearances, land title encumbrances, construction quality benchmarks, and the builder's historical delivery record. We help investors navigate construction-linked payment plans (CLP), flexible down-payment options, and bank home loan approvals to ensure a secure, high-return property acquisition.
           </p>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Active &amp; Featured Developments</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${projects.map((proj) => `<li style="margin-bottom: 0.5rem;"><a href="/projects/${escapeAttr(proj.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(proj.name)}</strong>${proj.locality ? ` — ${escapeHtml(proj.locality)}, ${escapeHtml(proj.city || 'Gurugram')}` : ''}</a></li>`).join('')}
+          </ul>
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Flexible Payment Plans &amp; Bank Approvals</h2>
           <p>
             Our featured residential and commercial projects offer flexible payment structures, including construction-linked plans (CLP) and possession-linked milestones. Leading public and private financial institutions provide pre-approved home loan facilities, ensuring transparent escrow compliance and complete peace of mind for prospective property investors.
+          </p>
+        </section>
+      `
+    },
+    {
+      path: 'developers',
+      title: 'Top Real Estate Developers in NCR | Keystone Realty',
+      h1: 'Trusted Real Estate Developers in Delhi NCR',
+      description: 'Explore top RERA-registered real estate builders in Gurugram and Delhi NCR including Signature Global, Conscient, DLF, Godrej, and M3M.',
+      lead: 'Review verified developer track records, listed project portfolios, RERA registrations, and delivery milestones across Delhi NCR.',
+      heroImage: '/developers/signature.svg',
+      heroAlt: 'Featured real estate developers represented by Keystone Realty Advisor',
+      richHtml: `
+        <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Institutional Developer Evaluation</h2>
+          <p>
+            Selecting the right real estate developer is the single most critical safeguard in both ready-to-move and under-construction property purchases. Keystone Realty Advisor evaluates builders across construction quality, balance-sheet resilience, Haryana and UP RERA escrow adherence, occupancy certificate timelines, and post-handover maintenance standards.
+          </p>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Featured Developer Projects</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${projects.map((proj) => `<li style="margin-bottom: 0.5rem;"><a href="/projects/${escapeAttr(proj.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(proj.name)}</strong>${proj.builderName ? ` by ${escapeHtml(proj.builderName)}` : ''}</a></li>`).join('')}
+          </ul>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Pan-NCR Builder Coverage</h2>
+          <p>
+            Our developer advisory desk covers leading publicly listed and boutique developers across Golf Course Road, Golf Course Extension Road, Southern Peripheral Road, Dwarka Expressway, New Gurgaon, Noida Expressway, and South Delhi. Connect with our team to compare builder track records and unit availability.
           </p>
         </section>
       `
@@ -501,7 +700,7 @@ async function main() {
       path: 'privacy',
       title: 'Privacy Policy | Keystone Realty Advisor',
       h1: 'Privacy Policy',
-      description: 'Understand how Keystone Realty Advisor collects, protects, and handles your personal information.',
+      description: 'Privacy policy of Keystone Realty Advisor detailing personal data collection, client confidentiality, non-disclosure rules, and data rights under Indian law.',
       lead: 'We are committed to safeguarding your privacy and ensuring transparent data practices across all our client interactions.',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -522,46 +721,23 @@ async function main() {
     }
   ];
 
-  // 2. Programmatic Landing Pages Metadata (300+ words each)
+  // 2. Programmatic Landing Pages Metadata (300+ words each, tailored per BHK/category/city)
   const programmaticPages = PROGRAMMATIC_PAGES.map((slug) => {
     const info = parseProgrammaticSlug(slug);
     if (!info) return null;
 
-    const propertyLabel = info.propertyType ? info.propertyType.replace(/_/g, ' ') : 'Property';
-    const cityLabel = info.displayCity || 'Delhi NCR';
-    const actionLabel = info.listingType === 'RENT' ? 'renting' : 'buying';
-
     return {
       path: slug,
-      title: `${info.headingTitle} | Keystone Realty Advisor`,
+      title: optimizeSeoTitle(info.headingTitle, ' | Keystone Realty'),
       h1: info.headingTitle,
       description: info.pageDescription,
       lead: `Search verified ${info.headingTitle.toLowerCase()} with transparent pricing, society details, and dedicated consultation.`,
-      richHtml: `
-        <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
-          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Comprehensive Market Guide for ${escapeHtml(info.headingTitle)}</h2>
-          <p>
-            When searching for ${escapeHtml(info.headingTitle.toLowerCase())}, property seekers require accurate, verified information regarding locality infrastructure, society reputation, construction specifications, and prevailing market price benchmarks. In ${escapeHtml(cityLabel)}, the demand for high-quality ${escapeHtml(propertyLabel.toLowerCase())} has demonstrated robust growth driven by superior road connectivity, modern lifestyle amenities, and proximity to major business corridors. Keystone Realty Advisor offers dedicated consultation to assist prospective buyers and tenants in identifying verified inventory with complete legal and price transparency.
-          </p>
-          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Key Considerations for ${escapeHtml(actionLabel.toUpperCase())} in ${escapeHtml(cityLabel)}</h2>
-          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
-            <li style="margin-bottom: 0.5rem;"><strong>Floor Layout &amp; Carpet Efficiency:</strong> Analyzing functional carpet area, natural ventilation, balcony dimensions, and vaastu orientation to ensure comfortable daily living.</li>
-            <li style="margin-bottom: 0.5rem;"><strong>Gated Security &amp; Society Amenities:</strong> Evaluating clubhouse facilities, power backup reliability, dedicated parking allocations, and multi-tier electronic surveillance.</li>
-            <li style="margin-bottom: 0.5rem;"><strong>Neighborhood Infrastructure:</strong> Proximity to reputed schools, tertiary hospitals, metro transit stations, and daily convenience markets.</li>
-            <li style="margin-bottom: 0.5rem;"><strong>Regulatory &amp; Title Verification:</strong> Ensuring properties comply with local development authority norms, approved building sanctions, and verified ownership records.</li>
-          </ul>
-          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">How Keystone Realty Advisor Supports Your Search</h2>
-          <p>
-            Our specialized advisory team eliminates the uncertainty of property hunting. We provide a curated selection of properties that match your specific lifestyle preferences and budget parameters. Our senior consultants arrange private site walkthroughs, provide comparative market valuations to support negotiation, and manage all documentation from letter of intent to final registration. Contact our ${escapeHtml(cityLabel)} advisory desk today to arrange a viewing.
-          </p>
-        </section>
-      `
+      richHtml: buildProgrammaticRichHtml(slug, info, properties)
     };
   }).filter(Boolean);
 
-  // 3. Dynamic Property Listings (with related properties interlinking to eliminate orphan pages)
+  // 3. Dynamic Property Listings (with optimized <=60-char titles & circular internal linking)
   const propertyPages = properties.map((p, idx) => {
-    // Select 5 related properties in circular rotation so every property is linked from multiple detail pages
     const related = [];
     for (let i = 1; i <= Math.min(5, properties.length - 1); i++) {
       related.push(properties[(idx + i) % properties.length]);
@@ -569,11 +745,13 @@ async function main() {
 
     return {
       path: `properties/${p.slug}`,
-      title: `${p.title} | Keystone Realty Advisor`,
+      title: optimizeSeoTitle(p.title, ' | Keystone'),
       h1: optimizeH1(p.title),
       description: `Verified listing: ${p.title}. Explore floor plan, amenities, pricing and schedule a private site visit with Keystone Realty Advisor.`,
       lead: `Verified residential listing represented by Keystone Realty Advisor with complete documentation support.`,
       image: p.image || 'https://keystonerealtyadvisor.com/keystone-logo.png',
+      heroImage: p.image || '/hero-bg-skyline.jpg',
+      heroAlt: `${p.title} - Keystone Realty Advisor verified property`,
       isProperty: true,
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -605,7 +783,65 @@ async function main() {
     };
   });
 
-  const allPages = [...corePages, ...programmaticPages, ...propertyPages];
+  // 4. Dynamic Project Pages (ensures flagship & live projects have full SSR HTML, canonical, H1, and 300+ words)
+  const projectPages = projects.map((proj, idx) => {
+    const peerProjects = projects.filter((_, i) => i !== idx);
+    const cityLabel = proj.city || 'Gurugram';
+    const locLabel = proj.locality ? `${proj.locality}, ${cityLabel}` : cityLabel;
+    const rawH1 = `${proj.name}${proj.locality ? `, ${proj.locality}` : ''}`;
+    const coverImg = proj.coverImageUrl || '/hero-bg-skyline.jpg';
+    const absImg = coverImg.startsWith('http') ? coverImg : `https://keystonerealtyadvisor.com${coverImg.startsWith('/') ? coverImg : `/${coverImg}`}`;
+    const descBase = proj.shortDescription || `${proj.name}${proj.builderName ? ` by ${proj.builderName}` : ''} at ${locLabel}. Explore floor plans, RERA credentials, amenities, and pricing with Keystone Realty Advisor.`;
+    const finalDesc = descBase.length > 160
+      ? `${descBase.slice(0, 155).replace(/\s+[^\s]*$/, '').replace(/[,.\s-]+$/, '').trim()}.`
+      : descBase;
+    const configItems = Array.isArray(proj.configurations) && proj.configurations.length > 0
+      ? proj.configurations.map((c) => `<li style="margin-bottom: 0.5rem;"><strong>${escapeHtml(c.name || `${c.bedrooms || ''} BHK`)}:</strong> ${c.area ? `${escapeHtml(String(c.area))} ${escapeHtml(c.areaUnit || 'sq.ft.')} — ` : ''}${escapeHtml(c.description || 'Thoughtfully planned layout with modern ventilation and RERA-approved specifications.')}</li>`).join('')
+      : `<li style="margin-bottom: 0.5rem;"><strong>Spacious Residential Configurations:</strong> Ergonomically planned 2, 3 &amp; 4 BHK layouts with modern finishes and ample natural light.</li>`;
+    const highlightItems = Array.isArray(proj.highlights) && proj.highlights.length > 0
+      ? proj.highlights.map((h) => `<li style="margin-bottom: 0.5rem;"><strong>${escapeHtml(h.title || 'Project Highlight')}:</strong> ${escapeHtml(h.description || '')}</li>`).join('')
+      : `<li style="margin-bottom: 0.5rem;"><strong>RERA Verified Development:</strong> Registered project with escrow compliance, approved sanction plans, and dedicated clubhouse facilities.</li>`;
+
+    return {
+      path: `projects/${proj.slug}`,
+      title: optimizeSeoTitle(`${proj.name} ${cityLabel}`, ' | Keystone'),
+      h1: optimizeH1(rawH1),
+      description: finalDesc,
+      lead: `${proj.name}${proj.builderName ? ` developed by ${proj.builderName}` : ''} at ${locLabel}${proj.priceType ? ` • ${proj.priceType}` : ''}.`,
+      image: absImg,
+      heroImage: coverImg,
+      heroAlt: `${proj.name} in ${locLabel} - Keystone Realty Advisor`,
+      isProject: true,
+      richHtml: `
+        <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">${escapeHtml(proj.name)} Overview &amp; RERA Credentials</h2>
+          <p>
+            ${escapeHtml(proj.description || `${proj.name} is a premier RERA-registered real estate development located in ${locLabel}. Designed for modern urban living and resilient long-term capital appreciation, the development combines architectural planning, gated lifestyle amenities, and seamless expressway connectivity.`)}
+          </p>
+          ${proj.reraNumber ? `<p><strong>RERA Registration:</strong> ${escapeHtml(proj.reraNumber)}${proj.possessionDate ? ` | <strong>Possession:</strong> ${escapeHtml(proj.possessionDate)}` : ''}${proj.priceType ? ` | <strong>Indicative Price Range:</strong> ${escapeHtml(proj.priceType)}` : ''}</p>` : ''}
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Unit Configurations &amp; Floor Plans</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${configItems}
+          </ul>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Key Highlights &amp; Lifestyle Amenities</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${highlightItems}
+          </ul>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Book a Private Site Tour with Keystone</h2>
+          <p>
+            Keystone Realty Advisor provides direct developer inventory access, comparative floor-plan analysis, bank loan facilitation, and complete legal title verification for ${escapeHtml(proj.name)}. Call our advisory desk at <strong>+91 11 4563 6766</strong> or helpline <strong>+91 9911956274</strong> to schedule a guided site visit or request the official project brochure.
+          </p>
+          ${peerProjects.length > 0 ? `
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Explore Related Projects</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${peerProjects.map((pp) => `<li style="margin-bottom: 0.5rem;"><a href="/projects/${escapeAttr(pp.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(pp.name)}</strong></a></li>`).join('')}
+          </ul>` : ''}
+        </section>
+      `
+    };
+  });
+
+  const allPages = [...corePages, ...programmaticPages, ...propertyPages, ...projectPages];
   console.log(`[prerender] Generating pre-rendered HTML for ${allPages.length} indexable URLs...`);
 
   let successCount = 0;
@@ -622,12 +858,19 @@ async function main() {
 
     // Render semantic fallback shell
     let bodyContent = '';
-    if (page.isProperty) {
+    const heroImgBlock = page.heroImage
+      ? `<figure style="margin: 1.25rem 0 1.5rem;"><img src="${escapeAttr(page.heroImage)}" alt="${escapeAttr(page.heroAlt || page.h1)}" width="1200" height="675" loading="eager" style="width: 100%; max-height: 420px; object-fit: cover; border-radius: 8px;" /></figure>`
+      : '';
+
+    if (page.isProperty || page.isProject) {
+      const parentLabel = page.isProject ? 'Projects' : 'Properties';
+      const parentPath = page.isProject ? '/projects' : '/properties';
+      const overviewTitle = page.isProject ? 'Verified Project Overview' : 'Verified Listing Overview';
       bodyContent = `
     <article style="max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0F172A;">
       <nav aria-label="Breadcrumb" style="font-size: 0.9rem; color: #64748B; margin-bottom: 1.25rem;">
         <a href="/" style="color: #1D4ED8; text-decoration: underline;">Home</a> &gt;
-        <a href="/properties" style="color: #1D4ED8; text-decoration: underline;">Properties</a> &gt;
+        <a href="${parentPath}" style="color: #1D4ED8; text-decoration: underline;">${parentLabel}</a> &gt;
         <span style="color: #334155;">${escapeHtml(page.h1)}</span>
       </nav>
       <header>
@@ -637,13 +880,14 @@ async function main() {
         <p style="font-size: 1.125rem; line-height: 1.6; color: #475569; margin-bottom: 1.5rem;">
           ${escapeHtml(page.lead)}
         </p>
+        ${heroImgBlock}
       </header>
       <section style="margin-top: 1.5rem; padding: 1.25rem; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
-        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem; color: #0F172A;">Verified Listing Overview</h2>
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem; color: #0F172A;">${overviewTitle}</h2>
         <p style="color: #475569; line-height: 1.6; margin-bottom: 1rem;">${escapeHtml(page.description)}</p>
         <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
           <a href="/contact" style="display: inline-block; background: #0B132B; color: #FFFFFF; padding: 0.65rem 1.25rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.95rem;">Request Advisory &amp; Site Visit</a>
-          <a href="/properties" style="display: inline-block; background: #FFFFFF; color: #0F172A; border: 1px solid #CBD5E1; padding: 0.65rem 1.25rem; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 0.95rem;">View More Properties</a>
+          <a href="${parentPath}" style="display: inline-block; background: #FFFFFF; color: #0F172A; border: 1px solid #CBD5E1; padding: 0.65rem 1.25rem; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 0.95rem;">View More ${parentLabel}</a>
         </div>
       </section>
       ${page.richHtml || ''}
@@ -659,6 +903,7 @@ async function main() {
           <a href="/properties-in-gurugram" style="color: #1D4ED8; text-decoration: underline; font-weight: 500;">Gurugram Properties</a>
           <a href="/properties-in-noida" style="color: #1D4ED8; text-decoration: underline; font-weight: 500;">Noida Properties</a>
           <a href="/projects" style="color: #1D4ED8; text-decoration: underline; font-weight: 500;">Featured Projects</a>
+          <a href="/developers" style="color: #1D4ED8; text-decoration: underline; font-weight: 500;">Top Developers</a>
           <a href="/advisory" style="color: #1D4ED8; text-decoration: underline; font-weight: 500;">Advisory Services</a>
           <a href="/contact" style="color: #1D4ED8; text-decoration: underline; font-weight: 500;">Contact Us</a>
         </nav>
@@ -670,6 +915,7 @@ async function main() {
         <p style="font-size: 1.125rem; line-height: 1.6; color: #475569; margin-bottom: 1.5rem;">
           ${escapeHtml(page.lead)}
         </p>
+        ${heroImgBlock}
         ${page.richHtml || ''}
         <section style="margin-top: 2rem; padding: 1.25rem 1.5rem; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
           <h3 style="font-size: 1.15rem; font-weight: 600; color: #0F172A; margin-bottom: 0.5rem;">Need Expert Real Estate Guidance?</h3>

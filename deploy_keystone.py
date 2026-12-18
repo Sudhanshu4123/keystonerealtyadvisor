@@ -147,6 +147,8 @@ run_cmd(f"chmod 600 {env_remote_path}", "Securing .env permissions")
 nginx_keystone_conf = """server {
     listen 80;
     server_name keystonerealtyadvisor.com www.keystonerealtyadvisor.com keystonerealtyadvisors.com www.keystonerealtyadvisors.com;
+    # Single-hop redirect: upgrade scheme, normalize apex domain, and strip non-API trailing slash together
+    rewrite ^/((?!api/).+)/$ https://keystonerealtyadvisor.com/$1 permanent;
     return 301 https://keystonerealtyadvisor.com$request_uri;
 }
 
@@ -159,6 +161,8 @@ server {
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
+    # Single-hop redirect: normalize apex domain and strip non-API trailing slash together
+    rewrite ^/((?!api/).+)/$ https://keystonerealtyadvisor.com/$1 permanent;
     return 301 https://keystonerealtyadvisor.com$request_uri;
 }
 
@@ -166,12 +170,16 @@ server {
     listen 443 ssl;
     server_name keystonerealtyadvisor.com;
 
+    # Normalize non-API trailing slashes on non-root URLs at edge in 1 hop
+    rewrite ^/((?!api/).+)/$ https://keystonerealtyadvisor.com/$1 permanent;
+
     # Security headers
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-XSS-Protection "1; mode=block" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+    add_header Permissions-Policy "geolocation=(self), microphone=(), camera=()" always;
     add_header Cross-Origin-Opener-Policy "same-origin-allow-popups" always;
 
     # Gzip compression
@@ -200,6 +208,7 @@ server {
         proxy_hide_header X-Content-Type-Options;
         proxy_hide_header X-XSS-Protection;
         proxy_hide_header Referrer-Policy;
+        proxy_hide_header Permissions-Policy;
     }
 
     ssl_certificate /etc/letsencrypt/live/keystonerealtyadvisor.com/fullchain.pem;
