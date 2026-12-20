@@ -12,6 +12,7 @@ import Breadcrumbs from '../../components/common/Breadcrumbs';
 import EmptyState from '../../components/common/EmptyState';
 import SEO from '../../components/common/SEO';
 import { getPropertySlug } from '../../utils/slugify';
+import { PROPERTY_SEO_OVERRIDES } from '../../utils/propertySeoOverrides';
 import {
   Bed,
   Bath,
@@ -167,17 +168,19 @@ export default function PropertyDetailPage() {
     : primeLoc.length > maxLocLen
       ? primeLoc.slice(0, maxLocLen).replace(/[\s,]+[^\s,]*$/, '').trim()
       : primeLoc;
-  const pageTitle = cleanLoc && cleanLoc.length >= 4 ? `${withLoc}${cleanLoc}${titleSuffix}` : `${titleBase}${titleSuffix}`;
+  const seoOverride = PROPERTY_SEO_OVERRIDES[property.slug];
+  const generatedPageTitle = cleanLoc && cleanLoc.length >= 4 ? `${withLoc}${cleanLoc}${titleSuffix}` : `${titleBase}${titleSuffix}`;
+  const pageTitle = seoOverride?.title || generatedPageTitle;
 
   // Description: states only facts present on the listing, no verification or approval claims.
   const descPlaceParts = [property.societyName, property.location, property.city].filter(Boolean);
   const descPlace = descPlaceParts.filter((v, i) => descPlaceParts.indexOf(v) === i).join(', ').replace(/\s+$/, '');
   const descAction = ACTION_LABELS[property.listingType] ? ` ${ACTION_LABELS[property.listingType]}` : '';
-  let pageDesc = `${bhkPrefix}${typeLabel}${descAction}${descPlace ? ` in ${descPlace}` : ''}. Request details or arrange a viewing with Keystone Realty Advisor.`;
-  if (pageDesc.length > 155) {
+  let pageDesc = seoOverride?.description || `${bhkPrefix}${typeLabel}${descAction}${descPlace ? ` in ${descPlace}` : ''}. Request details or arrange a viewing with Keystone Realty Advisor.`;
+  if (!seoOverride?.description && pageDesc.length > 155) {
     pageDesc = `${bhkPrefix}${typeLabel}${descAction}${property.location || property.city ? ` in ${(property.location || property.city).trim()}` : ''}. Request details or a viewing with Keystone Realty Advisor.`;
   }
-  if (pageDesc.length > 155) {
+  if (!seoOverride?.description && pageDesc.length > 155) {
     pageDesc = `${pageDesc.slice(0, 152).replace(/\s+[^\s]*$/, '').trim()}.`;
   }
 

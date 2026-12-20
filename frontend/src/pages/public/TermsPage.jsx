@@ -7,8 +7,8 @@ export default function TermsPage() {
   return (
     <div style={{ backgroundColor: '#F8FAFC', minHeight: 'calc(100vh - var(--header-height))', padding: '1.5rem 0 5rem' }}>
       <SEO
-        title="Terms & Conditions | Keystone Realty"
-        description="Terms and conditions for using the Keystone Realty Advisor website and for enquiries about property listings and advisory services."
+        title="Terms & Conditions | Keystone Realty Advisor"
+        description="Review the terms and conditions governing the use of Keystone Realty Advisor services, listings and advisory portal. Read them before you use our website."
         canonicalUrl="/terms"
         keywords="terms and conditions, real estate advisory agreement, property consultancy terms, Keystone Realty Advisor terms"
       />

@@ -156,8 +156,8 @@ export default function ProjectsPage() {
   return (
     <div style={{ backgroundColor: 'var(--bg-secondary)', minHeight: 'calc(100vh - var(--header-height))', padding: '2.5rem 0 5rem' }}>
       <SEO
-        title="New Residential & Commercial Projects | Keystone Realty"
-        description="Browse verified residential, commercial and plotted developments with developer, location, configuration and price details."
+        title="Real Estate Projects in Delhi NCR | Keystone Realty Advisor"
+        description="Explore RERA-registered new launches and under-construction residential and commercial projects in Delhi NCR. Enquire with Keystone Realty Advisor today."
         canonicalUrl="/projects"
         breadcrumbs={[
           { name: 'Home', path: '/' },

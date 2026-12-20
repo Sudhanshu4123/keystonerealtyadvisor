@@ -7,8 +7,8 @@ export default function AdvisoryPage() {
   return (
     <div style={{ backgroundColor: 'var(--bg-secondary)', minHeight: 'calc(100vh - var(--header-height))' }}>
       <SEO
-        title="Property Advisory Services | Keystone Realty Advisor"
-        description="Property acquisition advice, commercial leasing strategy, valuation support and transaction due diligence from Keystone Realty Advisor."
+        title="Real Estate Advisory Services | Keystone Realty Advisor"
+        description="End-to-end property advisory, legal due diligence, valuation and NRI real estate consultation in Delhi NCR. Speak to Keystone Realty Advisor for guidance."
         canonicalUrl="/advisory"
         breadcrumbs={[
           { name: 'Home', path: '/' },

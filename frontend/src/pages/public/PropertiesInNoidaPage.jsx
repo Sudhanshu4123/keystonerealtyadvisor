@@ -158,8 +158,8 @@ export default function PropertiesInNoidaPage() {
   return (
     <div style={{ backgroundColor: 'var(--bg-secondary)', minHeight: 'calc(100vh - var(--header-height))', padding: '3rem 0 5rem' }}>
       <SEO
-        title="Properties in Noida | Keystone Realty"
-        description="Search apartments and commercial property in Noida by sector and budget. Enquire with Keystone Realty to arrange a viewing."
+        title="Properties in Noida | Keystone Realty Advisor"
+        description="Search verified flats and commercial spaces along Noida Expressway, Sector 150 and Greater Noida West. Explore properties in Noida with Keystone Realty Advisor."
         canonicalUrl="/properties-in-noida"
         geoPlacename="Noida"
         geoRegion="IN-UP"

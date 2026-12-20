@@ -267,16 +267,82 @@ export function parseProgrammaticSlug(slug = '') {
   const plural = PLURAL_LABELS[propertyType] || 'Properties';
   const actionText = listingType === 'RENT' ? ' for Rent' : listingType === 'SALE' ? ' for Sale' : listingType === 'LEASE' ? ' for Lease' : '';
   const headingTitle = `${luxury}${bhkPrefix}${plural}${actionText} in ${displayCity}`;
-  // Keep title under 60 chars: "<headingTitle> | Keystone" fits most slugs; brand is trimmed when heading is long.
-  const brand = headingTitle.length <= 34 ? ' | Keystone Realty' : ' | Keystone';
-  const pageTitle = `${headingTitle}${brand}`;
+
+  const SEO_OVERRIDES = {
+    '3-bhk-flats-in-gurgaon': {
+      title: '3 BHK Flats in Gurgaon | Keystone Realty Advisor',
+      description: 'Browse 3 BHK flats and apartments for sale in Gurgaon by area and budget. Enquire with Keystone Realty Advisor to arrange a viewing at a time that suits you.',
+    },
+    '4-bhk-flats-in-gurgaon': {
+      title: '4 BHK Flats in Gurgaon | Keystone Realty Advisor',
+      description: 'Browse 4 BHK flats and apartments for sale in Gurgaon by area and budget. Enquire with Keystone Realty Advisor to arrange a viewing at a time that suits you.',
+    },
+    '2-bhk-flats-in-gurgaon': {
+      title: '2 BHK Flats in Gurgaon | Keystone Realty Advisor',
+      description: 'Browse 2 BHK flats and apartments for sale in Gurgaon by area and budget. Enquire with Keystone Realty Advisor to arrange a viewing at a time that suits you.',
+    },
+    'flats-for-sale-in-noida': {
+      title: 'Flats for Sale in Noida | Keystone Realty Advisor',
+      description: 'Browse flats for sale in Noida by area and budget. Looking to buy a flat in Noida? Enquire with Keystone Realty Advisor today to arrange a property viewing.',
+    },
+    'flats-for-sale-in-gurugram': {
+      title: 'Flats for Sale in Gurgaon (Gurugram) | Keystone',
+      description: 'Browse flats for sale in Gurgaon (Gurugram) by area and budget. Looking to buy a flat? Enquire with Keystone Realty Advisor today to arrange a viewing.',
+    },
+    'flats-for-sale-in-dwarka': {
+      title: 'Flats for Sale in Dwarka | Keystone Realty Advisor',
+      description: 'Society flats for sale in Dwarka, Sectors 1-19. Browse verified listings of apartments in Dwarka and contact Keystone Realty Advisor to arrange a site visit.',
+    },
+    'flats-for-sale-in-delhi': {
+      title: 'Flats for Sale in Delhi | Keystone Realty Advisor',
+      description: 'Browse flats for sale in Delhi by area and budget. Looking to buy a flat in Delhi? Enquire with Keystone Realty Advisor today to arrange a property viewing.',
+    },
+    'flats-for-rent-in-noida': {
+      title: 'Flats for Rent in Noida | Keystone Realty Advisor',
+      description: 'Browse flats for rent in Noida by area and budget. Looking for a rental flat in Noida? Enquire with Keystone Realty Advisor today to arrange a viewing.',
+    },
+    'flats-for-rent-in-delhi': {
+      title: 'Flats for Rent in Delhi | Keystone Realty Advisor',
+      description: 'Browse flats for rent in Delhi by area and budget. Looking for a rental flat in Delhi? Enquire with Keystone Realty Advisor today to arrange a viewing.',
+    },
+    'builder-floors-in-gurgaon': {
+      title: 'Builder Floors in Gurgaon | Keystone Realty Advisor',
+      description: 'Browse builder floors in Gurgaon by area and budget, including luxury builder floors. Enquire with Keystone Realty Advisor today to arrange a viewing.',
+    },
+    'builder-floors-in-delhi': {
+      title: 'Builder Floors in Delhi | Keystone Realty Advisor',
+      description: 'Browse builder floors in Delhi by area and budget. Looking for a builder floor in Delhi? Enquire with Keystone Realty Advisor today to arrange a viewing.',
+    },
+    'commercial-properties-in-gurgaon': {
+      title: 'Commercial Properties in Gurgaon | Keystone Realty Advisor',
+      description: 'Browse commercial properties in Gurgaon by area and budget. Looking for commercial space in Gurgaon? Enquire with Keystone Realty Advisor to arrange a viewing.',
+    },
+    'commercial-properties-in-delhi': {
+      title: 'Commercial Properties in Delhi | Keystone Realty Advisor',
+      description: 'Browse commercial properties in Delhi by area and budget. Looking for commercial space in Delhi? Enquire with Keystone Realty Advisor to arrange a viewing.',
+    },
+    'luxury-villas-in-delhi': {
+      title: 'Luxury Villas in Delhi | Keystone Realty Advisor',
+      description: 'Browse luxury villas in Delhi by area and budget. Looking for a luxury villa in Delhi? Enquire with Keystone Realty Advisor today to arrange a viewing.',
+    },
+    'luxury-villas-in-gurgaon': {
+      title: 'Luxury Villas in Gurgaon | Keystone Realty Advisor',
+      description: 'Browse luxury villas in Gurgaon by area and budget. Looking for a luxury villa in Gurgaon? Enquire with Keystone Realty Advisor today to arrange a viewing.',
+    },
+  };
+
+  const override = SEO_OVERRIDES[clean];
+  // Keep title under 60 chars: "<headingTitle> | Keystone Realty Advisor" if it fits, else shorter brand suffix.
+  const brand = headingTitle.length <= 34 ? ' | Keystone Realty Advisor' : headingTitle.length <= 43 ? ' | Keystone Realty' : ' | Keystone';
+  const pageTitle = override?.title || `${headingTitle}${brand}`;
 
   const noun = `${luxury.toLowerCase()}${bhkPrefix}${plural.toLowerCase()}`;
   const actionVerb = listingType === 'RENT' ? ' for rent' : listingType === 'SALE' ? ' for sale' : listingType === 'LEASE' ? ' for lease' : '';
-  // Descriptions kept under 155 chars
-  const pageDescription = clean === 'flats-for-sale-in-dwarka'
-    ? `Society flats for sale in Dwarka, Sectors 1-19. Browse verified listings and contact Keystone Realty for a site visit.`
-    : `Browse ${noun}${actionVerb} in ${displayCity} by area and budget. Enquire with Keystone Realty to arrange a viewing.`;
+  const pageDescription = override?.description || (
+    clean === 'flats-for-sale-in-dwarka'
+      ? 'Society flats for sale in Dwarka, Sectors 1-19. Browse verified listings of apartments in Dwarka and contact Keystone Realty Advisor to arrange a site visit.'
+      : `Browse ${noun}${actionVerb} in ${displayCity} by area and budget. Enquire with Keystone Realty Advisor today to arrange a viewing.`
+  );
 
   return {
     cityKey,

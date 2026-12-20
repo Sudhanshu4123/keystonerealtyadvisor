@@ -347,6 +347,8 @@ async function main() {
   const { PROGRAMMATIC_PAGES, parseProgrammaticSlug } = await import(cfgUrl);
   const projUrl = pathToFileURL(path.join(root, 'src/data/fallbackProjects.js')).href;
   const { FEATURED_PROJECTS } = await import(projUrl);
+  const propSeoUrl = pathToFileURL(path.join(root, 'src/utils/propertySeoOverrides.js')).href;
+  const { PROPERTY_SEO_OVERRIDES } = await import(propSeoUrl);
 
   // Load dynamic properties & projects first so directory pages and related links can be generated
   const { properties, projects: sitemapProjects } = await loadSitemapData();
@@ -439,7 +441,7 @@ async function main() {
       path: 'properties-in-delhi',
       title: 'Properties in Delhi | Keystone Realty Advisor',
       h1: 'Properties in Delhi',
-      description: 'Find verified builder floors, apartments, and luxury villas across South Delhi, Dwarka, and Central Delhi.',
+      description: 'Find verified builder floors, apartments and luxury villas across South Delhi, Dwarka and Central Delhi. See properties in Delhi with Keystone Realty Advisor.',
       lead: 'Explore premier residential homes and builder floors across prime neighborhoods in South Delhi, Dwarka, and Central Delhi.',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -468,7 +470,7 @@ async function main() {
       path: 'properties-in-gurugram',
       title: 'Properties in Gurugram | Keystone Realty Advisor',
       h1: 'Properties in Gurugram',
-      description: 'Explore verified flats and apartments on Golf Course Road, Dwarka Expressway, Sohna Road, and Cyber City.',
+      description: 'See verified flats and apartments on Golf Course Road, Dwarka Expressway, Sohna Road and Cyber City. Find properties in Gurugram with Keystone Realty Advisor.',
       lead: 'Discover high-growth residential and commercial properties across Golf Course Extension, Dwarka Expressway, and New Gurgaon.',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -498,7 +500,7 @@ async function main() {
       path: 'properties-in-noida',
       title: 'Properties in Noida | Keystone Realty Advisor',
       h1: 'Properties in Noida',
-      description: 'Search verified flats and commercial spaces along Noida Expressway, Sector 150, and Greater Noida West.',
+      description: 'Search verified flats and commercial spaces along Noida Expressway, Sector 150 and Greater Noida West. Explore properties in Noida with Keystone Realty Advisor.',
       lead: 'Browse luxury residential societies and commercial office developments along Noida Expressway and Greater Noida West.',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -557,7 +559,7 @@ async function main() {
       path: 'projects',
       title: 'Real Estate Projects in Delhi NCR | Keystone Realty Advisor',
       h1: 'Featured Real Estate Projects in Delhi NCR',
-      description: 'Explore RERA-registered new launches and under-construction residential and commercial projects in Delhi NCR.',
+      description: 'Explore RERA-registered new launches and under-construction residential and commercial projects in Delhi NCR. Enquire with Keystone Realty Advisor today.',
       lead: 'Explore tier-1 real estate developments and township projects by renowned developers across Delhi NCR.',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -616,7 +618,7 @@ async function main() {
       path: 'advisory',
       title: 'Real Estate Advisory Services | Keystone Realty Advisor',
       h1: 'Strategic Real Estate Advisory Services',
-      description: 'End-to-end property advisory, legal due diligence, valuation, and NRI real estate consultation in Delhi NCR.',
+      description: 'End-to-end property advisory, legal due diligence, valuation and NRI real estate consultation in Delhi NCR. Speak to Keystone Realty Advisor for guidance.',
       lead: 'Receive personalized, unbiased real estate investment guidance, portfolio valuation, and legal title verification from certified advisors.',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -643,7 +645,7 @@ async function main() {
       path: 'contact',
       title: 'Contact Keystone Realty Advisor | Property Consultation',
       h1: 'Contact Keystone Realty Advisor',
-      description: 'Get in touch with licensed property advisors in Delhi NCR for site visits, investment advice, and listing enquiries.',
+      description: 'Get in touch with licensed property advisors in Delhi NCR for site visits, investment advice and listing enquiries. Contact Keystone Realty Advisor today.',
       lead: 'Have a question or looking to schedule a private property walkthrough? Connect with our advisory desk today.',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -673,7 +675,7 @@ async function main() {
       path: 'terms',
       title: 'Terms & Conditions | Keystone Realty Advisor',
       h1: 'Terms & Conditions',
-      description: 'Review the terms and conditions governing the use of Keystone Realty Advisor services, listings, and advisory portal.',
+      description: 'Review the terms and conditions governing the use of Keystone Realty Advisor services, listings and advisory portal. Read them before you use our website.',
       lead: 'Please read the terms and conditions governing access to our website and advisory services.',
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
@@ -728,7 +730,7 @@ async function main() {
 
     return {
       path: slug,
-      title: optimizeSeoTitle(info.headingTitle, ' | Keystone Realty'),
+      title: info.pageTitle,
       h1: info.headingTitle,
       description: info.pageDescription,
       lead: `Search verified ${info.headingTitle.toLowerCase()} with transparent pricing, society details, and dedicated consultation.`,
@@ -736,18 +738,19 @@ async function main() {
     };
   }).filter(Boolean);
 
-  // 3. Dynamic Property Listings (with optimized <=60-char titles & circular internal linking)
+  // 3. Dynamic Property Listings (with curated <=60-char titles & 150-160-char descriptions + circular internal linking)
   const propertyPages = properties.map((p, idx) => {
     const related = [];
     for (let i = 1; i <= Math.min(5, properties.length - 1); i++) {
       related.push(properties[(idx + i) % properties.length]);
     }
+    const seoOverride = PROPERTY_SEO_OVERRIDES[p.slug];
 
     return {
       path: `properties/${p.slug}`,
-      title: optimizeSeoTitle(p.title, ' | Keystone'),
+      title: seoOverride?.title || optimizeSeoTitle(p.title, ' | Keystone'),
       h1: optimizeH1(p.title),
-      description: `Verified listing: ${p.title}. Explore floor plan, amenities, pricing and schedule a private site visit with Keystone Realty Advisor.`,
+      description: seoOverride?.description || `Verified listing: ${p.title}. Explore floor plan, amenities, pricing and schedule a private site visit with Keystone Realty Advisor.`,
       lead: `Verified residential listing represented by Keystone Realty Advisor with complete documentation support.`,
       image: p.image || 'https://keystonerealtyadvisor.com/keystone-logo.png',
       heroImage: p.image || '/hero-bg-skyline.jpg',

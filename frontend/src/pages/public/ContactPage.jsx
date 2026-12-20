@@ -58,8 +58,8 @@ export default function ContactPage() {
   return (
     <div style={{ backgroundColor: 'var(--bg-secondary)', minHeight: 'calc(100vh - var(--header-height))', padding: '3.5rem 0 5rem' }}>
       <SEO
-        title="Contact Keystone Realty Advisor | Book a Site Visit"
-        description="Contact Keystone Realty Advisor for property enquiries and site visits in Delhi NCR. Call +91 11 4563 6766 or +91 9911956274 (Mon-Sat 9:30 AM-6:30 PM IST)."
+        title="Contact Keystone Realty Advisor | Property Consultation"
+        description="Get in touch with licensed property advisors in Delhi NCR for site visits, investment advice and listing enquiries. Contact Keystone Realty Advisor today."
         canonicalUrl="/contact"
         breadcrumbs={[
           { name: 'Home', path: '/' },

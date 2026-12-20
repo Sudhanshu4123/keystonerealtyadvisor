@@ -159,7 +159,7 @@ export default function PropertiesInDelhiPage() {
     <div style={{ backgroundColor: 'var(--bg-secondary)', minHeight: 'calc(100vh - var(--header-height))', padding: '3rem 0 5rem' }}>
       <SEO
         title="Properties in Delhi | Keystone Realty Advisor"
-        description="Search flats, builder floors, villas and commercial property in Delhi by locality, budget and BHK, then enquire to arrange a viewing."
+        description="Find verified builder floors, apartments and luxury villas across South Delhi, Dwarka and Central Delhi. See properties in Delhi with Keystone Realty Advisor."
         canonicalUrl="/properties-in-delhi"
         geoPlacename="Delhi"
         geoRegion="IN-DL"

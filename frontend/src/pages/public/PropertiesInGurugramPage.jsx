@@ -158,8 +158,8 @@ export default function PropertiesInGurugramPage() {
   return (
     <div style={{ backgroundColor: 'var(--bg-secondary)', minHeight: 'calc(100vh - var(--header-height))', padding: '3rem 0 5rem' }}>
       <SEO
-        title="Properties in Gurugram | Keystone Realty"
-        description="Find apartments, villas and commercial property in Gurugram. Search by locality and budget, then enquire for a viewing."
+        title="Properties in Gurugram | Keystone Realty Advisor"
+        description="See verified flats and apartments on Golf Course Road, Dwarka Expressway, Sohna Road and Cyber City. Find properties in Gurugram with Keystone Realty Advisor."
         canonicalUrl="/properties-in-gurugram"
         geoPlacename="Gurugram"
         geoRegion="IN-HR"
