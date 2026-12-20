@@ -4763,6 +4763,26 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* Popular Property Searches - Internal Links to High-Intent Landing Pages */}
+      <section className="section" style={{ paddingTop: '2.5rem', paddingBottom: '2.5rem', backgroundColor: '#FFFFFF', borderTop: '1px solid var(--border-color)' }}>
+        <div className="container">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+            <div>
+              <span className="section-subtitle">Popular Searches</span>
+              <h2 className="section-title" style={{ fontSize: '1.5rem', marginBottom: 0 }}>Explore Flats &amp; Builder Floors in Delhi NCR</h2>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <Link to="/3-bhk-flats-in-gurgaon" className="btn btn-secondary btn-sm">3 BHK Flats in Gurgaon</Link>
+            <Link to="/4-bhk-flats-in-gurgaon" className="btn btn-secondary btn-sm">4 BHK Flats in Gurgaon</Link>
+            <Link to="/flats-for-sale-in-gurugram" className="btn btn-secondary btn-sm">Flats for Sale in Gurgaon</Link>
+            <Link to="/builder-floors-in-gurgaon" className="btn btn-secondary btn-sm">Builder Floors in Gurgaon</Link>
+            <Link to="/flats-for-sale-in-noida" className="btn btn-secondary btn-sm">Flats for Sale in Noida</Link>
+            <Link to="/flats-for-sale-in-dwarka" className="btn btn-secondary btn-sm">Flats for Sale in Dwarka</Link>
+          </div>
+        </div>
+      </section>
+
       {/* Developer Projects Ticker Strip - Just Above Footer */}
       <DeveloperTicker />
     </div>

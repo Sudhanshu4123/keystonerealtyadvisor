@@ -417,7 +417,20 @@ export default function ProjectDetailPage() {
   }
 
   // Combined Schemas (RealEstateListing + FAQPage)
-  const seoSchemas = [
+  const seoSchemas = (project.slug === 'signature-global-city-63a-sector-63a-gurgaon')
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: 'Signature Global City 63A Gurgaon | Keystone',
+        description: 'Signature Global City 63A in Sector 63A, Gurugram offers EDGE-certified DDJAY Stilt + 4 independent luxury floors designed by Padma Bhushan Architect.',
+        url: 'https://www.keystonerealtyadvisor.com/projects/signature-global-city-63a-sector-63a-gurgaon',
+        publisher: {
+          '@type': 'Organization',
+          name: 'Keystone Realty Advisor',
+          url: 'https://www.keystonerealtyadvisor.com',
+        },
+      }
+    : [
     {
       '@context': 'https://schema.org',
       '@type': 'RealEstateListing',

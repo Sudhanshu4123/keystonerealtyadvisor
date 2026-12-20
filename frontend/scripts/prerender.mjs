@@ -241,10 +241,48 @@ function buildProgrammaticRichHtml(slug, info, properties) {
     matching = matching.slice(0, 10);
   }
 
+  const priceRangeHtml = Array.isArray(info.priceRanges) && info.priceRanges.length > 0
+    ? `
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">${escapeHtml(info.headingTitle)} Price Range by Corridor</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${info.priceRanges.map((pr) => `<li style="margin-bottom: 0.5rem;"><strong>${escapeHtml(pr.area)}:</strong> ${escapeHtml(pr.range)} (Typical size: ${escapeHtml(pr.size)})</li>`).join('')}
+          </ul>`
+    : '';
+
+  const areaSectionsHtml = Array.isArray(info.areaSections) && info.areaSections.length > 0
+    ? `
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Key Areas &amp; Sectors for ${escapeHtml(info.headingTitle)}</h2>
+          ${info.areaSections.map((sec) => {
+            const secToken = sec.query.toLowerCase().replace(/\s+/g, '-');
+            const secMatches = properties.filter((p) => p.slug.toLowerCase().includes(secToken) || (p.title && p.title.toLowerCase().includes(sec.query.toLowerCase()))).slice(0, 4);
+            return `
+          <h3 style="font-size: 1.15rem; font-weight: 700; color: #0F172A; margin: 1rem 0 0.4rem;">${escapeHtml(sec.title)}</h3>
+          <p>${escapeHtml(sec.desc)}</p>
+          ${secMatches.length > 0 ? `<ul style="padding-left: 1.5rem; margin-bottom: 1rem;">${secMatches.map((m) => `<li style="margin-bottom: 0.35rem;"><a href="/properties/${escapeAttr(m.slug)}" style="color: #1D4ED8; text-decoration: underline;">${escapeHtml(m.title)}</a></li>`).join('')}</ul>` : ''}`;
+          }).join('')}`
+    : '';
+
+  const faqHtml = Array.isArray(info.extraFaqs) && info.extraFaqs.length > 0
+    ? `
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Frequently Asked Questions</h2>
+          ${info.extraFaqs.map((f) => `<p style="margin-bottom: 0.75rem;"><strong>${escapeHtml(f.q)}</strong><br />${escapeHtml(f.a)}</p>`).join('')}`
+    : '';
+
+  const priorityLinksHtml = Array.isArray(info.priorityLinks) && info.priorityLinks.length > 0
+    ? `
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Related Property Searches</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            ${info.priorityLinks.map((targetSlug) => `<li style="margin-bottom: 0.4rem;"><a href="/${escapeAttr(targetSlug)}" style="color: #1D4ED8; text-decoration: underline;">${escapeHtml(targetSlug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))}</a></li>`).join('')}
+          </ul>`
+    : '';
+
   return `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
+          ${info.intro ? `<p>${escapeHtml(info.intro)}</p>` : ''}
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">${escapeHtml(info.headingTitle)}: Sizes &amp; Micro-Markets</h2>
           <p>${escapeHtml(sizingInsight)} ${escapeHtml(corridorFocus)}</p>
+          ${priceRangeHtml}
+          ${areaSectionsHtml}
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Who Should Consider ${escapeHtml(info.headingTitle)}?</h2>
           <p>${escapeHtml(buyerFit)}</p>
           <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
@@ -252,11 +290,13 @@ function buildProgrammaticRichHtml(slug, info, properties) {
             <li style="margin-bottom: 0.5rem;"><strong>Title &amp; RERA Due Diligence:</strong> Complete ownership chain, builder approvals, and RERA/OC compliance checked by our advisory desk.</li>
             <li style="margin-bottom: 0.5rem;"><strong>Direct Negotiation Support:</strong> Comparative recent-registry pricing benchmarks in ${escapeHtml(cityLabel)} before making an offer.</li>
           </ul>
+          ${faqHtml}
           ${matching.length > 0 ? `
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Matching ${escapeHtml(info.headingTitle)} Listings</h2>
           <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
             ${matching.map((p) => `<li style="margin-bottom: 0.5rem;"><a href="/properties/${escapeAttr(p.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(p.title)}</strong></a></li>`).join('')}
           </ul>` : ''}
+          ${priorityLinksHtml}
         </section>
       `;
 }
@@ -397,6 +437,15 @@ async function main() {
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Featured RERA Projects in Delhi NCR</h2>
           <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
             ${projects.map((proj) => `<li style="margin-bottom: 0.5rem;"><a href="/projects/${escapeAttr(proj.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(proj.name)}</strong>${proj.locality ? ` — ${escapeHtml(proj.locality)}, ${escapeHtml(proj.city || 'Gurugram')}` : ''}</a></li>`).join('')}
+          </ul>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Popular Property Searches</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            <li style="margin-bottom: 0.5rem;"><a href="/3-bhk-flats-in-gurgaon" style="color: #1D4ED8; text-decoration: underline;"><strong>3 BHK Flats in Gurgaon</strong></a> — Apartments &amp; price ranges across Golf Course Extension, Dwarka Expressway &amp; New Gurgaon</li>
+            <li style="margin-bottom: 0.5rem;"><a href="/4-bhk-flats-in-gurgaon" style="color: #1D4ED8; text-decoration: underline;"><strong>4 BHK Flats in Gurgaon</strong></a> — Luxury condominiums &amp; residences in Gurugram</li>
+            <li style="margin-bottom: 0.5rem;"><a href="/flats-for-sale-in-gurugram" style="color: #1D4ED8; text-decoration: underline;"><strong>Flats for Sale in Gurgaon (Gurugram)</strong></a> — 2, 3 &amp; 4 BHK apartments for sale</li>
+            <li style="margin-bottom: 0.5rem;"><a href="/builder-floors-in-gurgaon" style="color: #1D4ED8; text-decoration: underline;"><strong>Builder Floors in Gurgaon</strong></a> — DLF Phase 2, Phase 3 &amp; Phase 4 independent floors</li>
+            <li style="margin-bottom: 0.5rem;"><a href="/flats-for-sale-in-noida" style="color: #1D4ED8; text-decoration: underline;"><strong>Flats for Sale in Noida</strong></a> — Noida Expressway, Sector 150 &amp; Greater Noida West</li>
+            <li style="margin-bottom: 0.5rem;"><a href="/flats-for-sale-in-dwarka" style="color: #1D4ED8; text-decoration: underline;"><strong>Flats for Sale in Dwarka</strong></a> — Sector-wise society &amp; DDA apartments</li>
           </ul>
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Featured Verified Residences</h2>
           <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
@@ -561,6 +610,18 @@ async function main() {
       h1: 'Featured Real Estate Projects in Delhi NCR',
       description: 'Explore RERA-registered new launches and under-construction residential and commercial projects in Delhi NCR. Enquire with Keystone Realty Advisor today.',
       lead: 'Explore tier-1 real estate developments and township projects by renowned developers across Delhi NCR.',
+      schemaJson: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Real Estate Projects in Delhi NCR | Keystone Realty Advisor',
+        url: 'https://www.keystonerealtyadvisor.com/projects',
+        description: 'Explore RERA-registered new launches and under-construction residential and commercial projects in Delhi NCR. Enquire with Keystone Realty Advisor today.',
+        publisher: {
+          '@type': 'Organization',
+          name: 'Keystone Realty Advisor',
+          url: 'https://www.keystonerealtyadvisor.com',
+        },
+      },
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">New Launch &amp; Under-Construction Projects</h2>
@@ -647,6 +708,13 @@ async function main() {
       h1: 'Contact Keystone Realty Advisor',
       description: 'Get in touch with licensed property advisors in Delhi NCR for site visits, investment advice and listing enquiries. Contact Keystone Realty Advisor today.',
       lead: 'Have a question or looking to schedule a private property walkthrough? Connect with our advisory desk today.',
+      schemaJson: {
+        '@context': 'https://schema.org',
+        '@type': 'ContactPage',
+        name: 'Contact Keystone Realty Advisor | Property Consultation',
+        url: 'https://www.keystonerealtyadvisor.com/contact',
+        description: 'Get in touch with licensed property advisors in Delhi NCR for site visits, investment advice and listing enquiries.',
+      },
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Get in Touch with Our Advisory Desk</h2>
@@ -677,6 +745,18 @@ async function main() {
       h1: 'Terms & Conditions',
       description: 'Review the terms and conditions governing the use of Keystone Realty Advisor services, listings and advisory portal. Read them before you use our website.',
       lead: 'Please read the terms and conditions governing access to our website and advisory services.',
+      schemaJson: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: 'Terms & Conditions | Keystone Realty Advisor',
+        url: 'https://www.keystonerealtyadvisor.com/terms',
+        description: 'Review the terms and conditions governing the use of Keystone Realty Advisor services, listings and advisory portal.',
+        publisher: {
+          '@type': 'Organization',
+          name: 'Keystone Realty Advisor',
+          url: 'https://www.keystonerealtyadvisor.com',
+        },
+      },
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">1. Acceptance of Terms</h2>
@@ -704,6 +784,18 @@ async function main() {
       h1: 'Privacy Policy',
       description: 'Privacy policy of Keystone Realty Advisor detailing personal data collection, client confidentiality, non-disclosure rules, and data rights under Indian law.',
       lead: 'We are committed to safeguarding your privacy and ensuring transparent data practices across all our client interactions.',
+      schemaJson: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: 'Privacy Policy | Keystone Realty Advisor',
+        url: 'https://www.keystonerealtyadvisor.com/privacy',
+        description: 'Privacy policy of Keystone Realty Advisor detailing personal data collection, client confidentiality, non-disclosure rules, and data rights under Indian law.',
+        publisher: {
+          '@type': 'Organization',
+          name: 'Keystone Realty Advisor',
+          url: 'https://www.keystonerealtyadvisor.com',
+        },
+      },
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">1. Information Collection &amp; Purpose</h2>
@@ -777,6 +869,15 @@ async function main() {
           <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
             ${related.map((r) => `<li style="margin-bottom: 0.5rem;"><a href="/properties/${escapeAttr(r.slug)}" style="color: #1D4ED8; text-decoration: underline;"><strong>${escapeHtml(r.title)}</strong></a></li>`).join('')}
           </ul>
+          <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Explore Popular Property Searches</h2>
+          <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
+            <li style="margin-bottom: 0.4rem;"><a href="/3-bhk-flats-in-gurgaon" style="color: #1D4ED8; text-decoration: underline;">3 BHK Flats in Gurgaon</a></li>
+            <li style="margin-bottom: 0.4rem;"><a href="/4-bhk-flats-in-gurgaon" style="color: #1D4ED8; text-decoration: underline;">4 BHK Flats in Gurgaon</a></li>
+            <li style="margin-bottom: 0.4rem;"><a href="/flats-for-sale-in-gurugram" style="color: #1D4ED8; text-decoration: underline;">Flats for Sale in Gurgaon (Gurugram)</a></li>
+            <li style="margin-bottom: 0.4rem;"><a href="/builder-floors-in-gurgaon" style="color: #1D4ED8; text-decoration: underline;">Builder Floors in Gurgaon</a></li>
+            <li style="margin-bottom: 0.4rem;"><a href="/flats-for-sale-in-noida" style="color: #1D4ED8; text-decoration: underline;">Flats for Sale in Noida</a></li>
+            <li style="margin-bottom: 0.4rem;"><a href="/flats-for-sale-in-dwarka" style="color: #1D4ED8; text-decoration: underline;">Flats for Sale in Dwarka</a></li>
+          </ul>
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">Schedule Your Private Viewing</h2>
           <p>
             Private viewings for this property are coordinated exclusively through our senior advisory team. To arrange an inspection or request complete pricing and society bylaws, connect with Keystone Realty Advisor today by calling <strong>+91 9911956274</strong> or submitting an online enquiry.
@@ -815,6 +916,20 @@ async function main() {
       heroImage: coverImg,
       heroAlt: `${proj.name} in ${locLabel} - Keystone Realty Advisor`,
       isProject: true,
+      ...(proj.slug === 'signature-global-city-63a-sector-63a-gurgaon' ? {
+        schemaJson: {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: 'Signature Global City 63A Gurgaon | Keystone',
+          description: 'Signature Global City 63A in Sector 63A, Gurugram offers EDGE-certified DDJAY Stilt + 4 independent luxury floors designed by Padma Bhushan Architect.',
+          url: 'https://www.keystonerealtyadvisor.com/projects/signature-global-city-63a-sector-63a-gurgaon',
+          publisher: {
+            '@type': 'Organization',
+            name: 'Keystone Realty Advisor',
+            url: 'https://www.keystonerealtyadvisor.com',
+          },
+        },
+      } : {}),
       richHtml: `
         <section style="margin-top: 1.5rem; line-height: 1.7; color: #334155;">
           <h2 style="font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 1.5rem 0 0.75rem;">${escapeHtml(proj.name)} Overview &amp; RERA Credentials</h2>
@@ -963,7 +1078,17 @@ async function main() {
       html = html.replace(/<meta\s+property="og:image:(width|height)"[^>]*\/?>\s*/gi, '');
     }
 
-    // 5. Inject body shell into <div id="root">
+    // 5. Replace site-wide JSON-LD if page specifies a custom schemaJson
+    if (page.schemaJson) {
+      const jsonLdScript = `<script type="application/ld+json">\n${JSON.stringify(page.schemaJson, null, 2)}\n  </script>`;
+      if (/<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i.test(html)) {
+        html = html.replace(/<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i, jsonLdScript);
+      } else {
+        html = html.replace('</head>', `  ${jsonLdScript}\n</head>`);
+      }
+    }
+
+    // 6. Inject body shell into <div id="root">
     html = html.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${bodyContent}\n  </div>`);
 
     // 6. Avoid render-blocking JavaScript: Move bundle script from <head> to before </body> with defer

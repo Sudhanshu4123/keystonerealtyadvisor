@@ -143,6 +143,7 @@ function ProgrammaticLandingContent({ config }) {
   // page only; no FAQPage structured data is emitted for these templated answers.
   const guidance = getGuidance(config.cityKey, config.listingType, config.propertyType);
   const dynamicFaqs = [
+    ...(config.extraFaqs || []),
     {
       q: `What should I check before choosing ${config.headingTitle.toLowerCase()}?`,
       a: guidance.items.slice(0, 3).join(' '),
@@ -158,10 +159,11 @@ function ProgrammaticLandingContent({ config }) {
   ];
 
   const hasUserFilters = Boolean(filters.query || filters.location || filters.minPrice || filters.maxPrice || filters.furnished || filters.status || filters.page);
-  const related = PROGRAMMATIC_PAGES
-    .filter((slug) => slug !== config.canonicalSlug)
+  const prioritySlugs = config.priorityLinks || [];
+  const otherSlugs = PROGRAMMATIC_PAGES.filter((slug) => slug !== config.canonicalSlug && !prioritySlugs.includes(slug));
+  const related = [...prioritySlugs, ...otherSlugs]
     .map((slug) => parseProgrammaticSlug(slug))
-    .filter((c) => c && (c.cityKey === config.cityKey || c.propertyType === config.propertyType))
+    .filter((c) => c && (prioritySlugs.includes(c.canonicalSlug) || c.cityKey === config.cityKey || c.propertyType === config.propertyType))
     .slice(0, 8);
 
   return (
@@ -216,7 +218,7 @@ function ProgrammaticLandingContent({ config }) {
             </span>
           </div>
           <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem', fontSize: '0.9375rem', maxWidth: '800px', lineHeight: 1.6 }}>
-            {config.cityData.overview} Use the filters below to narrow by locality, budget and BHK.
+            {config.intro || `${config.cityData.overview} Use the filters below to narrow by locality, budget and BHK.`}
           </p>
         </div>
 
@@ -281,6 +283,60 @@ function ProgrammaticLandingContent({ config }) {
           listingType={config.listingType}
           propertyType={config.propertyType}
         />
+
+        {/* Corridor Price-Range Guide (3 BHK & 4 BHK Gurgaon) */}
+        {config.priceRanges && config.priceRanges.length > 0 && (
+          <section className="card" style={{ marginTop: '2rem', padding: '2rem', backgroundColor: '#FFFFFF' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+              {config.headingTitle} Price Range by Corridor
+            </h2>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1.25rem', lineHeight: 1.6 }}>
+              Indicative market price bands and typical unit sizes across prime micro-markets in {config.displayCity}:
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              {config.priceRanges.map((item, idx) => (
+                <div key={idx} style={{ padding: '1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-secondary)' }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--text-primary)', marginBottom: '0.35rem' }}>{item.area}</div>
+                  <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--color-gold-700)', marginBottom: '0.25rem' }}>{item.range}</div>
+                  <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Typical size: {item.size}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Micro-Market / Sector Coverage Sections */}
+        {config.areaSections && config.areaSections.length > 0 && (
+          <section className="card" style={{ marginTop: '2rem', padding: '2rem', backgroundColor: '#FFFFFF' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+              Key Areas &amp; Sectors Covered for {config.headingTitle}
+            </h2>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1.25rem', lineHeight: 1.6 }}>
+              Select any micro-market or sector below to filter matching listings:
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+              {config.areaSections.map((sec, idx) => (
+                <div key={idx} style={{ padding: '1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-secondary)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.75rem' }}>
+                  <div>
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>{sec.title}</h3>
+                    <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0 }}>{sec.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilters({ ...filters, query: sec.query, page: 0 });
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="btn btn-outline-gold btn-sm"
+                    style={{ alignSelf: 'flex-start' }}
+                  >
+                    Filter {sec.query} Listings
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Dynamic FAQ Section */}
         <section className="card" style={{ marginTop: '2rem', padding: '2rem', backgroundColor: '#FFFFFF' }}>

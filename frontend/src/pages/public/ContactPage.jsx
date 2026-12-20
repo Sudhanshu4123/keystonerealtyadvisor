@@ -68,12 +68,9 @@ export default function ContactPage() {
         schema={{
           '@context': 'https://schema.org',
           '@type': 'ContactPage',
-          '@id': 'https://keystonerealtyadvisor.com/contact#webpage',
-          name: 'Contact Keystone Realty Advisor',
-          url: 'https://keystonerealtyadvisor.com/contact',
-          isPartOf: { '@id': 'https://keystonerealtyadvisor.com/#website' },
-          about: { '@id': 'https://keystonerealtyadvisor.com/#organization' },
-          mainEntity: { '@id': 'https://keystonerealtyadvisor.com/#organization' }
+          name: 'Contact Keystone Realty Advisor | Property Consultation',
+          url: 'https://www.keystonerealtyadvisor.com/contact',
+          description: 'Get in touch with licensed property advisors in Delhi NCR for site visits, investment advice and listing enquiries.'
         }}
       />
       <div className="container">

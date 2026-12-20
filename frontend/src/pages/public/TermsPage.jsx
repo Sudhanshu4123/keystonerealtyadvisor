@@ -11,6 +11,18 @@ export default function TermsPage() {
         description="Review the terms and conditions governing the use of Keystone Realty Advisor services, listings and advisory portal. Read them before you use our website."
         canonicalUrl="/terms"
         keywords="terms and conditions, real estate advisory agreement, property consultancy terms, Keystone Realty Advisor terms"
+        schema={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: 'Terms & Conditions | Keystone Realty Advisor',
+          url: 'https://www.keystonerealtyadvisor.com/terms',
+          description: 'Review the terms and conditions governing the use of Keystone Realty Advisor services, listings and advisory portal.',
+          publisher: {
+            '@type': 'Organization',
+            name: 'Keystone Realty Advisor',
+            url: 'https://www.keystonerealtyadvisor.com',
+          },
+        }}
       />
 
       <div className="container" style={{ maxWidth: '980px', margin: '0 auto', padding: '0 1rem' }}>

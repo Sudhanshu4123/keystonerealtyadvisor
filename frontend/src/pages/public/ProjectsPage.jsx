@@ -166,9 +166,14 @@ export default function ProjectsPage() {
         schema={{
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
-          name: 'Featured Real Estate Developments',
-          url: 'https://keystonerealtyadvisor.com/projects',
-          isPartOf: { '@id': 'https://keystonerealtyadvisor.com/#website' },
+          name: 'Real Estate Projects in Delhi NCR | Keystone Realty Advisor',
+          url: 'https://www.keystonerealtyadvisor.com/projects',
+          description: 'Explore RERA-registered new launches and under-construction residential and commercial projects in Delhi NCR. Enquire with Keystone Realty Advisor today.',
+          publisher: {
+            '@type': 'Organization',
+            name: 'Keystone Realty Advisor',
+            url: 'https://www.keystonerealtyadvisor.com',
+          },
         }}
       />
       <div className="container" style={{ maxWidth: '1240px', margin: '0 auto', padding: '0 1.5rem' }}>

@@ -1291,6 +1291,21 @@ export default function PropertyDetailPage() {
           </div>
         </div>
 
+        {/* Related Category Searches */}
+        <div className="card" style={{ marginTop: '2.5rem', padding: '1.5rem 2rem', backgroundColor: '#FFFFFF', border: '1px solid var(--border-color)' }}>
+          <h2 style={{ fontSize: '1.0625rem', fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>
+            Explore Properties by Category &amp; Location
+          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.625rem' }}>
+            <Link to="/3-bhk-flats-in-gurgaon" className="btn btn-secondary btn-sm">3 BHK Flats in Gurgaon</Link>
+            <Link to="/4-bhk-flats-in-gurgaon" className="btn btn-secondary btn-sm">4 BHK Flats in Gurgaon</Link>
+            <Link to="/flats-for-sale-in-gurugram" className="btn btn-secondary btn-sm">Flats for Sale in Gurgaon</Link>
+            <Link to="/builder-floors-in-gurgaon" className="btn btn-secondary btn-sm">Builder Floors in Gurgaon</Link>
+            <Link to="/flats-for-sale-in-noida" className="btn btn-secondary btn-sm">Flats for Sale in Noida</Link>
+            <Link to="/flats-for-sale-in-dwarka" className="btn btn-secondary btn-sm">Flats for Sale in Dwarka</Link>
+          </div>
+        </div>
+
         <style>{`
           @media (max-width: 1024px) {
             .property-detail-grid {

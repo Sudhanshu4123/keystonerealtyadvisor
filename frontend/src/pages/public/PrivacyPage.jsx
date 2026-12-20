@@ -11,6 +11,18 @@ export default function PrivacyPage() {
         description="Privacy policy of Keystone Realty Advisor detailing personal data collection, usage, client confidentiality, non-disclosure commitment, and data protection rights under Indian law."
         canonicalUrl="/privacy"
         keywords="privacy policy, data protection, client confidentiality, real estate privacy, Keystone Realty Advisor, DPDPA 2023"
+        schema={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: 'Privacy Policy | Keystone Realty Advisor',
+          url: 'https://www.keystonerealtyadvisor.com/privacy',
+          description: 'Privacy policy of Keystone Realty Advisor detailing personal data collection, client confidentiality, non-disclosure rules, and data rights under Indian law.',
+          publisher: {
+            '@type': 'Organization',
+            name: 'Keystone Realty Advisor',
+            url: 'https://www.keystonerealtyadvisor.com',
+          },
+        }}
       />
 
       <div className="container" style={{ maxWidth: '980px', margin: '0 auto', padding: '0 1rem' }}>

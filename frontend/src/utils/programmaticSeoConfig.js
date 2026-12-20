@@ -266,7 +266,9 @@ export function parseProgrammaticSlug(slug = '') {
   const bhkPrefix = bedrooms ? `${bedrooms} BHK ` : '';
   const plural = PLURAL_LABELS[propertyType] || 'Properties';
   const actionText = listingType === 'RENT' ? ' for Rent' : listingType === 'SALE' ? ' for Sale' : listingType === 'LEASE' ? ' for Lease' : '';
-  const headingTitle = `${luxury}${bhkPrefix}${plural}${actionText} in ${displayCity}`;
+  const headingTitle = clean === 'flats-for-sale-in-gurugram'
+    ? 'Flats for Sale in Gurgaon (Gurugram)'
+    : `${luxury}${bhkPrefix}${plural}${actionText} in ${displayCity}`;
 
   const SEO_OVERRIDES = {
     '3-bhk-flats-in-gurgaon': {
@@ -344,6 +346,98 @@ export function parseProgrammaticSlug(slug = '') {
       : `Browse ${noun}${actionVerb} in ${displayCity} by area and budget. Enquire with Keystone Realty Advisor today to arrange a viewing.`
   );
 
+  const CONTENT_ENRICHMENTS = {
+    '3-bhk-flats-in-gurgaon': {
+      intro: 'Explore verified 3 BHK flats in Gurgaon across Golf Course Extension Road, Dwarka Expressway, New Gurgaon, and Sohna Road. Whether you are comparing a ready-to-move 3 BHK flat in Gurgaon or a luxury 3 BHK apartment in Gurgaon with clubhouse amenities, Keystone Realty Advisor helps you benchmark carpet areas, RERA records, and realistic 3 BHK flats in Gurgaon price bands.',
+      priceRanges: [
+        { area: 'New Gurgaon (Sectors 76–95)', range: 'Rs 1.45 Cr – Rs 2.60 Cr', size: '1,650 – 2,150 sq.ft.' },
+        { area: 'Dwarka Expressway (Sectors 36A, 102–113)', range: 'Rs 2.10 Cr – Rs 3.80 Cr', size: '1,800 – 2,400 sq.ft.' },
+        { area: 'Golf Course Extension Road (Sectors 62–67)', range: 'Rs 2.60 Cr – Rs 5.20 Cr', size: '1,900 – 2,650 sq.ft.' },
+        { area: 'Sohna Road (Sectors 33, 47–49)', range: 'Rs 1.60 Cr – Rs 3.10 Cr', size: '1,700 – 2,300 sq.ft.' },
+      ],
+      extraFaqs: [
+        {
+          q: 'What is the typical 3 BHK flats in Gurgaon price range?',
+          a: 'Across our active Gurgaon portfolio, 3 BHK apartments in New Gurgaon and Sohna Road typically range from Rs 1.45 Cr to Rs 3.10 Cr, while Golf Course Extension Road (Sectors 62–67) and prime Dwarka Expressway developments span Rs 2.10 Cr to Rs 5.20 Cr depending on floor, tower, and possession status.',
+        },
+        {
+          q: 'Should I choose a 3 BHK apartment or a 3 BHK builder floor in Gurgaon?',
+          a: 'High-rise 3 BHK apartments offer gated clubhouses, swimming pools, and 100% power backup, whereas independent builder floors in DLF Phase 2–4 provide larger carpet areas and lower monthly maintenance. Compare both on our Builder Floors in Gurgaon page.',
+        },
+      ],
+      priorityLinks: ['4-bhk-flats-in-gurgaon', 'flats-for-sale-in-gurugram', 'builder-floors-in-gurgaon', 'flats-for-sale-in-noida'],
+    },
+    '4-bhk-flats-in-gurgaon': {
+      intro: 'Discover spacious 4 BHK flats in Gurgaon and ultra-luxury 4 BHK apartments in Gurugram across Golf Course Road, Sector 48 Sohna Road, Golf Course Extension Road, and Dwarka Expressway. Compare every 4 BHK flat in Gurgaon by super area, private lift lobby access, and verified resale or developer pricing.',
+      priceRanges: [
+        { area: 'Sector 83–85 New Gurgaon & Dwarka Expressway', range: 'Rs 2.80 Cr – Rs 5.50 Cr', size: '2,650 – 3,400 sq.ft.' },
+        { area: 'Sohna Road (Central Park Resorts, Sector 48)', range: 'Rs 4.20 Cr – Rs 7.50 Cr', size: '2,900 – 4,100 sq.ft.' },
+        { area: 'Golf Course Extension Road (Sectors 62–67)', range: 'Rs 4.50 Cr – Rs 9.50 Cr', size: '3,000 – 4,800 sq.ft.' },
+        { area: 'DLF Cyber City / DLF Phase 2 & Golf Course Road', range: 'Rs 6.00 Cr – Rs 14.00+ Cr', size: '3,200 – 5,500+ sq.ft.' },
+      ],
+      extraFaqs: [
+        {
+          q: 'What is the price range for 4 BHK flats in Gurugram?',
+          a: '4 BHK apartments in New Gurgaon and Dwarka Expressway generally start around Rs 2.80 Cr–Rs 5.50 Cr, while flagship 4 BHK residences on Sohna Road, Golf Course Extension Road, and DLF Phase 2–5 range from Rs 4.20 Cr to Rs 14+ Cr.',
+        },
+        {
+          q: 'Are 3 BHK and 4 BHK flats available in the same Gurgaon societies?',
+          a: 'Yes, several flagship developments such as M3M Golfestate, Central Park Resorts, and DLF Belvedere Park offer both configurations. You can also browse our 3 BHK Flats in Gurgaon page to compare layouts and budgets.',
+        },
+      ],
+      priorityLinks: ['3-bhk-flats-in-gurgaon', 'flats-for-sale-in-gurugram', 'builder-floors-in-gurgaon', 'flats-for-sale-in-noida'],
+    },
+    '2-bhk-flats-in-gurgaon': {
+      priorityLinks: ['3-bhk-flats-in-gurgaon', 'flats-for-sale-in-gurugram', 'builder-floors-in-gurgaon', 'flats-for-sale-in-noida'],
+    },
+    'flats-for-sale-in-gurugram': {
+      intro: 'Browse verified flats for sale in Gurgaon (Gurugram) across 2 BHK, 3 BHK, and 4 BHK configurations. Whether you are looking for ready-to-move flats in Gurgaon along Golf Course Extension Road, Dwarka Expressway, Sohna Road, or New Gurgaon, Keystone Realty Advisor supports every step from shortlisting to HRERA verification.',
+      priorityLinks: ['3-bhk-flats-in-gurgaon', '4-bhk-flats-in-gurgaon', '2-bhk-flats-in-gurgaon', 'builder-floors-in-gurgaon'],
+    },
+    'flats-for-sale-in-noida': {
+      intro: 'Search verified flats for sale in Noida and Greater Noida across prime residential corridors. If you plan to buy a flat in Noida, compare ready-to-move and near-possession flats in Noida along Noida Expressway, Sector 150, and Greater Noida West with UP RERA due diligence.',
+      areaSections: [
+        {
+          title: 'Noida Expressway (Sectors 128, 137 & 143)',
+          desc: 'Established high-rise societies such as Paramount Floraville in Sector 137 offer direct access to IT parks, Aqua Line metro stations, and the DND Flyway.',
+          query: 'Noida Expressway',
+        },
+        {
+          title: 'Sector 150, Noida',
+          desc: 'Low-density green sports-themed townships like ATS Pristine featuring expansive open landscapes, clubhouse facilities, and strong long-term appreciation.',
+          query: 'Sector 150',
+        },
+        {
+          title: 'Greater Noida West (Noida Extension & Techzone 4)',
+          desc: 'High-demand family communities including Sobha Rivana, Nirala Estate Phase V, Nirala Greenshire Phase 2, Exotica Dreamville, and Panchsheel Greens 2.',
+          query: 'Greater Noida',
+        },
+      ],
+      priorityLinks: ['flats-for-rent-in-noida', '3-bhk-flats-in-gurgaon', 'flats-for-sale-in-delhi'],
+    },
+    'flats-for-sale-in-dwarka': {
+      intro: 'Browse verified flats for sale in Dwarka, South West Delhi across DDA and Cooperative Group Housing Societies (CGHS). Explore apartments for sale in Dwarka by sector — close to IGI Airport, Yashobhoomi, and Blue Line metro stations.',
+      areaSections: [
+        { title: 'Dwarka Sectors 1 to 4', desc: 'Includes DDA Apna Niwas (Sector 1), CGHS Celestial Heights (Sector 2), Aastha Kunj (Sector 3), and Ashwaryam & Sarve Satyam Apartments (Sector 4).', query: 'Sector 4' },
+        { title: 'Dwarka Sectors 5 to 9', desc: 'Includes Dwarka Sector 5 Apartment, United Friends Apartment (Sector 6), Antriksh Rashi (Sector 7), Block A (Sector 8), and Sukh Sagar (Sector 9).', query: 'Sector 6' },
+        { title: 'Dwarka Sectors 11 to 14', desc: 'Includes Ashok Enclave (Sector 11), Highland & Sunny Valley Apartments (Sector 12), Durga Pooja Apartment (Sector 13), and DDA Kautilya Apartment (Sector 14).', query: 'Sector 12' },
+        { title: 'Dwarka Sectors 17 to 19', desc: 'Includes Sarvahit Apartment (Sector 17), CGHS Dharam Vihar Apartment (Sector 18A), and Condos Apartment DDA Flats (Sector 19).', query: 'Sector 18' },
+      ],
+      priorityLinks: ['flats-for-sale-in-delhi', 'builder-floors-in-delhi', '3-bhk-flats-in-gurgaon'],
+    },
+    'builder-floors-in-gurgaon': {
+      intro: 'Explore verified builder floors in Gurgaon and luxury builder floors in Gurgaon for sale across prime DLF phases and Golf Course corridors. Compare stilt-plus-four independent floors with private lift access, dedicated parking, and clear freehold title.',
+      areaSections: [
+        { title: 'DLF Phase 2 (N Block & Cyber City Proximity)', desc: 'Low-rise independent floors such as Ashley Estate Floors in N Block, DLF Phase 2 with quick access to Cyber Hub and MG Road metro.', query: 'DLF Phase 2' },
+        { title: 'DLF Phase 3 (Ambience & Cyber City Corridor)', desc: 'Well-connected builder floors in DLF Phase 3 ideal for corporate executives and families seeking central Gurugram access.', query: 'DLF Phase 3' },
+        { title: 'DLF Phase 4 (Galleria & Supermart Belt)', desc: 'Premium independent residences and villas in Block C2 and surrounding pockets near Galleria Market and Golf Course Road.', query: 'DLF Phase 4' },
+        { title: 'Dwarka Expressway & Sector 36A Floors', desc: 'Modern low-rise luxury residences such as Krisumi Waterside Residence along Dwarka Expressway.', query: 'Sector 36A' },
+      ],
+      priorityLinks: ['3-bhk-flats-in-gurgaon', '4-bhk-flats-in-gurgaon', 'flats-for-sale-in-gurugram', 'builder-floors-in-delhi'],
+    },
+  };
+  const enrichment = CONTENT_ENRICHMENTS[clean] || {};
+
   return {
     cityKey,
     city: targetCity.searchCity || targetCity.name, // value used for the API/city filter
@@ -358,5 +452,10 @@ export function parseProgrammaticSlug(slug = '') {
     pageTitle,
     pageDescription,
     canonicalSlug: clean,
+    intro: enrichment.intro || '',
+    priceRanges: enrichment.priceRanges || null,
+    areaSections: enrichment.areaSections || null,
+    extraFaqs: enrichment.extraFaqs || [],
+    priorityLinks: enrichment.priorityLinks || [],
   };
 }
