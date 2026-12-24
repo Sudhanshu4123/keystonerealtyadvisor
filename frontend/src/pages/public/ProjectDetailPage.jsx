@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Building2, MapPin, Calendar, ShieldCheck, CheckCircle2,
   Download, Eye, Phone, PhoneCall, Mail, ChevronRight, ChevronLeft,
@@ -15,6 +15,7 @@ import Badge from '../../components/common/Badge';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import Modal from '../../components/common/Modal';
 import SEO from '../../components/common/SEO';
+import NoImagePlaceholder from '../../components/common/NoImagePlaceholder';
 import { formatPriceRange as formatPrice, formatIndianCurrency } from '../../utils/formatters';
 
 function isSafeUrl(url) {
@@ -41,13 +42,16 @@ function isSafeImageUrl(url) {
 
 export default function ProjectDetailPage() {
   const { id, slug } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
-  const { success, error } = useToast();
+  const { success, error, info } = useToast();
 
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
 
   // BHK filter state for Configurations and Floor Plans
@@ -87,20 +91,82 @@ export default function ProjectDetailPage() {
   const lightboxTriggerRef = useRef(null);
   const quickNavRef = useRef(null);
 
-  const openLightbox = (src, alt, label) => {
+  const openLightbox = (src, alt, label, items = null, startIndex = 0) => {
     lightboxTriggerRef.current = document.activeElement;
-    setLightboxImage({ src, alt, label });
+    if (Array.isArray(items) && items.length > 0) {
+      const normalized = items.map((item, i) => ({
+        src: item.imageUrl || item.src,
+        alt: item.caption || `${project?.name || 'Project'} photo ${i + 1}`,
+        label: item.caption || `${project?.name || 'Project'} photo ${i + 1}`,
+      }));
+      const safeIndex = Math.max(0, Math.min(startIndex, normalized.length - 1));
+      setLightboxIndex(safeIndex);
+      setLightboxImage({ items: normalized, label: label || normalized[safeIndex].label });
+    } else {
+      setLightboxIndex(0);
+      setLightboxImage({ src, alt, label });
+    }
   };
 
-  // Handle escape key, body scroll lock, focus entry/trap, and focus restoration for lightbox
+  const handleBrochureDownload = async () => {
+    if (!user) {
+      error('Please login first to download the official brochure.');
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+
+    const docBrochure = Array.isArray(project?.documents)
+      ? project.documents.find((d) => d.documentType === 'BROCHURE' && isSafeUrl(d.fileUrl))
+      : null;
+    const rawUrl = isSafeUrl(project?.brochureUrl)
+      ? project.brochureUrl.trim()
+      : (docBrochure?.fileUrl ? docBrochure.fileUrl.trim() : '');
+
+    if (!rawUrl) {
+      info('Brochure file is not uploaded yet. Submit an enquiry to receive it.');
+      setEnquiryModalOpen(true);
+      return;
+    }
+
+    const safeFileName = `${(project?.slug || project?.name || 'project')
+      .toString()
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/g, '-')}-brochure.pdf`;
+
+    try {
+      const response = await fetch(rawUrl);
+      if (!response.ok) throw new Error('Download failed');
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = safeFileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+      success('Brochure download started.');
+    } catch {
+      window.open(rawUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  // Handle escape key, arrow navigation, body scroll lock, focus entry/trap, and focus restoration for lightbox
   useEffect(() => {
     if (!lightboxImage) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     lightboxCloseRef.current?.focus();
+    const total = Array.isArray(lightboxImage.items) ? lightboxImage.items.length : 0;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setLightboxImage(null);
+      } else if (e.key === 'ArrowRight' && total > 1) {
+        e.preventDefault();
+        setLightboxIndex((prev) => (prev + 1) % total);
+      } else if (e.key === 'ArrowLeft' && total > 1) {
+        e.preventDefault();
+        setLightboxIndex((prev) => (prev - 1 + total) % total);
       } else if (e.key === 'Tab') {
         e.preventDefault();
         lightboxCloseRef.current?.focus();
@@ -118,15 +184,52 @@ export default function ProjectDetailPage() {
     };
   }, [lightboxImage]);
 
-  // Show Quick-Nav bar only after scrolling past the hero banner
+  // Show Quick-Nav bar after scrolling past hero & sync active tab with scroll position (scroll-spy)
   useEffect(() => {
+    const sectionIds = [
+      'floorplans',
+      'configurations',
+      'amenities',
+      'masterplan',
+      'price-trends',
+      'emi-calculator',
+      'reviews',
+      'connectivity',
+      'developer',
+      'faqs',
+    ];
+
     const handleScroll = () => {
       setShowStickyNav(window.scrollY > 360);
+
+      let currentSection = '';
+      for (const secId of sectionIds) {
+        const el = document.getElementById(secId);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 180) {
+          currentSection = secId;
+        }
+      }
+      if (currentSection) {
+        setActiveTab((prev) => (prev === currentSection ? prev : currentSection));
+      }
     };
+
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [project]);
+
+  // Keep the active tab visible inside the horizontal Quick-Nav bar
+  useEffect(() => {
+    if (!showStickyNav || !quickNavRef.current) return;
+    const container = quickNavRef.current;
+    const activeBtn = container.querySelector(`[data-tab-id="${activeTab}"]`);
+    if (!activeBtn) return;
+    const targetLeft = activeBtn.offsetLeft - (container.clientWidth / 2) + (activeBtn.offsetWidth / 2);
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [activeTab, showStickyNav]);
 
   useEffect(() => {
     let isMounted = true;
@@ -357,9 +460,7 @@ export default function ProjectDetailPage() {
   );
   const masterPlanImage =
     sitePlanEntry?.imageUrl?.trim() ||
-    (isSafeImageUrl(project.coverImageUrl)
-      ? project.coverImageUrl.trim()
-      : 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80');
+    (isSafeImageUrl(project.coverImageUrl) ? project.coverImageUrl.trim() : '');
 
   // Unique BHKs available
   const availableBhks = Array.from(
@@ -488,9 +589,9 @@ export default function ProjectDetailPage() {
             <div className="project-hero-mosaic" style={{ display: 'grid', gridTemplateColumns: '1.55fr 1fr', gap: '10px', marginBottom: '1rem' }}>
               <button
                 type="button"
-                onClick={() => openLightbox(galleryList[0].imageUrl, galleryList[0].caption || `${project.name} Showcase`, `Full screen preview: ${galleryList[0].caption || project.name}`)}
+                onClick={() => openLightbox(galleryList[0].imageUrl, galleryList[0].caption || `${project.name} Showcase`, `All Photos (${galleryList.length}) — ${project.name}`, galleryList, 0)}
                 aria-label={`All Photos (${galleryList.length}): ${galleryList[0].caption || project.name}`}
-                style={{ padding: 0, border: '1px solid var(--border-color)', borderRadius: '10px', overflow: 'hidden', position: 'relative', cursor: 'zoom-in', backgroundColor: '#0F172A', display: 'block', width: '100%', height: '320px' }}
+                style={{ padding: 0, border: '1px solid var(--border-color)', borderRadius: '10px', overflow: 'hidden', position: 'relative', cursor: 'pointer', backgroundColor: '#0F172A', display: 'block', width: '100%', height: '320px' }}
               >
                 <img
                   src={galleryList[0].imageUrl}
@@ -508,9 +609,9 @@ export default function ProjectDetailPage() {
                   <button
                     key={img.imageUrl}
                     type="button"
-                    onClick={() => openLightbox(img.imageUrl, img.caption || `${project.name} view ${idx + 2}`, `Full screen preview: ${img.caption || project.name}`)}
+                    onClick={() => openLightbox(img.imageUrl, img.caption || `${project.name} view ${idx + 2}`, `All Photos (${galleryList.length}) — ${project.name}`, galleryList, idx + 1)}
                     aria-label={`${img.caption || `View ${idx + 2}`} — ${project.name}`}
-                    style={{ padding: 0, border: '1px solid var(--border-color)', borderRadius: '10px', overflow: 'hidden', position: 'relative', cursor: 'zoom-in', backgroundColor: '#0F172A', display: 'block', width: '100%', height: '100%' }}
+                    style={{ padding: 0, border: '1px solid var(--border-color)', borderRadius: '10px', overflow: 'hidden', position: 'relative', cursor: 'pointer', backgroundColor: '#0F172A', display: 'block', width: '100%', height: '100%' }}
                   >
                     <img
                       src={img.imageUrl}
@@ -527,9 +628,9 @@ export default function ProjectDetailPage() {
           ) : galleryList.length > 0 && (
             <button
               type="button"
-              onClick={() => openLightbox(galleryList[0].imageUrl, galleryList[0].caption || `${project.name} Showcase`, `Full screen preview: ${galleryList[0].caption || project.name}`)}
+              onClick={() => openLightbox(galleryList[0].imageUrl, galleryList[0].caption || `${project.name} Showcase`, `All Photos (${galleryList.length}) — ${project.name}`, galleryList, 0)}
               aria-label={`${galleryList[0].caption || project.name} — Zoom`}
-              style={{ width: '100%', padding: 0, border: '1px solid var(--border-color)', borderRadius: '10px', overflow: 'hidden', position: 'relative', cursor: 'zoom-in', backgroundColor: '#0F172A', display: 'block', marginBottom: '1rem' }}
+              style={{ width: '100%', padding: 0, border: '1px solid var(--border-color)', borderRadius: '10px', overflow: 'hidden', position: 'relative', cursor: 'pointer', backgroundColor: '#0F172A', display: 'block', marginBottom: '1rem' }}
             >
               <img
                 src={galleryList[0].imageUrl}
@@ -651,29 +752,15 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            {isSafeImageUrl(project.brochureUrl) ? (
-              <a
-                href={project.brochureUrl.trim()}
-                download
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline-gold"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none', padding: '0.65rem 1.2rem', fontWeight: 600 }}
-              >
-                <Download size={15} aria-hidden="true" />
-                <span>Download Brochure</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEnquiryModalOpen(true)}
-                className="btn btn-outline-gold"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0.65rem 1.2rem', fontWeight: 600 }}
-              >
-                <Download size={15} aria-hidden="true" />
-                <span>Download Brochure</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleBrochureDownload}
+              className="btn btn-outline-gold"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0.65rem 1.2rem', fontWeight: 600 }}
+            >
+              <Download size={15} aria-hidden="true" />
+              <span>{user ? 'Download Brochure' : 'Login to Download Brochure'}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -691,7 +778,15 @@ export default function ProjectDetailPage() {
             <ChevronLeft size={16} aria-hidden="true" />
           </button>
 
-          <div ref={quickNavRef} style={{ flex: 1, minWidth: 0, display: 'flex', gap: '1.75rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
+          <div
+            ref={quickNavRef}
+            onWheel={(e) => {
+              if (e.deltaY !== 0 && quickNavRef.current) {
+                quickNavRef.current.scrollLeft += e.deltaY;
+              }
+            }}
+            style={{ flex: 1, minWidth: 0, display: 'flex', gap: '1.75rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}
+          >
             {[
               ...(project.floorPlans?.length > 0
                 ? [{ id: 'floorplans', label: 'Floor Plans' }]
@@ -710,15 +805,15 @@ export default function ProjectDetailPage() {
             ].map((tab) => (
               <button
                 key={tab.id}
+                data-tab-id={tab.id}
                 type="button"
                 aria-current={activeTab === tab.id ? 'location' : undefined}
                 onClick={() => {
                   setActiveTab(tab.id);
                   const el = document.getElementById(tab.id);
                   if (el) {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
-                    el.focus({ preventScroll: true });
+                    const y = el.getBoundingClientRect().top + window.scrollY - 135;
+                    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
                   }
                 }}
                 style={{
@@ -752,7 +847,7 @@ export default function ProjectDetailPage() {
           <div className="quick-nav-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexShrink: 0, paddingLeft: '0.75rem', borderLeft: '1px solid var(--border-color)' }}>
             <button
               type="button"
-              onClick={() => setEnquiryModalOpen(true)}
+              onClick={handleBrochureDownload}
               className="btn btn-sm btn-outline-gold"
               style={{ padding: '0.55rem 1.05rem', fontSize: '0.875rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}
             >
@@ -1042,7 +1137,7 @@ export default function ProjectDetailPage() {
                         aria-label={`Zoom layout for ${fp.title}`}
                         style={{
                           height: '220px',
-                          cursor: 'zoom-in',
+                          cursor: 'pointer',
                           overflow: 'hidden',
                           backgroundColor: '#FFFFFF',
                           border: 'none',
@@ -1147,29 +1242,15 @@ export default function ProjectDetailPage() {
                 <Compass size={20} color="var(--color-gold-500)" aria-hidden="true" />
                 <span>View official brochure</span>
               </h2>
-              {isSafeImageUrl(project.brochureUrl) ? (
-                <a
-                  href={project.brochureUrl.trim()}
-                  download
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-sm btn-primary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}
-                >
-                  <Download size={14} aria-hidden="true" />
-                  <span>Download Brochure</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setEnquiryModalOpen(true)}
-                  className="btn btn-sm btn-primary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <Download size={14} aria-hidden="true" />
-                  <span>Download Brochure</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleBrochureDownload}
+                className="btn btn-sm btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>{user ? 'Download Brochure' : 'Login to Download Brochure'}</span>
+              </button>
             </div>
             <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
               {project.name} Official Brochure, Master Site Layout &amp; Floor Plan Highlights.
@@ -1178,7 +1259,10 @@ export default function ProjectDetailPage() {
             {(() => {
               const brochureSlides = galleryList.length > 0
                 ? galleryList
-                : [{ imageUrl: masterPlanImage, caption: `${project.name} Official Brochure` }];
+                : (masterPlanImage ? [{ imageUrl: masterPlanImage, caption: `${project.name} Official Brochure` }] : []);
+              if (brochureSlides.length === 0) {
+                return <NoImagePlaceholder height="260px" />;
+              }
               const safeIndex = Math.min(brochureSlide, brochureSlides.length - 1);
               const currentSlide = brochureSlides[safeIndex];
               return (
@@ -1186,9 +1270,9 @@ export default function ProjectDetailPage() {
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '260px' }}>
                     <button
                       type="button"
-                      onClick={() => openLightbox(currentSlide.imageUrl, currentSlide.caption || `${project.name} Brochure`, `Full screen brochure: ${currentSlide.caption || project.name}`)}
+                      onClick={() => openLightbox(currentSlide.imageUrl, currentSlide.caption || `${project.name} Brochure`, `Full screen brochure: ${currentSlide.caption || project.name}`, brochureSlides, safeIndex)}
                       aria-label={`Tap to Zoom: ${currentSlide.caption || `${project.name} Brochure`}`}
-                      style={{ width: '100%', padding: 0, border: 'none', backgroundColor: 'transparent', cursor: 'zoom-in', position: 'relative', display: 'block' }}
+                      style={{ width: '100%', padding: 0, border: 'none', backgroundColor: 'transparent', cursor: 'pointer', position: 'relative', display: 'block' }}
                     >
                       <img
                         src={currentSlide.imageUrl}
@@ -1874,7 +1958,7 @@ export default function ProjectDetailPage() {
           </a>
           <button
             type="button"
-            onClick={() => setEnquiryModalOpen(true)}
+            onClick={handleBrochureDownload}
             className="btn btn-sm btn-primary"
             style={{ padding: '0.5rem 0.875rem', fontWeight: 600 }}
           >
@@ -1883,8 +1967,15 @@ export default function ProjectDetailPage() {
         </div>
       </div>
 
-      {/* 6. Lightbox Modal */}
-      {lightboxImage && (
+      {/* 6. Lightbox Modal (supports both single image & full multi-photo gallery) */}
+      {lightboxImage && (() => {
+        const items = Array.isArray(lightboxImage.items) ? lightboxImage.items : null;
+        const activeItem = items ? (items[lightboxIndex] || items[0]) : lightboxImage;
+        const activeSrc = typeof activeItem === 'string' ? activeItem : activeItem.src;
+        const activeAlt = typeof activeItem === 'string' ? 'Full size image preview' : (activeItem.alt || 'Full size image preview');
+        const total = items ? items.length : 1;
+
+        return (
         <div
           role="dialog"
           aria-modal="true"
@@ -1896,47 +1987,173 @@ export default function ProjectDetailPage() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.92)',
+            backgroundColor: 'rgba(0, 0, 0, 0.94)',
             zIndex: 10005,
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '2rem',
-            cursor: 'zoom-out',
+            padding: '1.25rem',
+            gap: '0.875rem',
+            cursor: 'pointer',
           }}
         >
-          <button
-            ref={lightboxCloseRef}
-            type="button"
-            aria-label="Close image preview"
-            onClick={() => setLightboxImage(null)}
+          {/* Top bar: counter & close */}
+          <div
+            onClick={(e) => e.stopPropagation()}
             style={{
-              position: 'absolute',
-              top: '20px',
-              right: '20px',
-              width: '44px',
-              height: '44px',
-              borderRadius: '9999px',
-              display: 'inline-flex',
+              width: '100%',
+              maxWidth: '1100px',
+              display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              background: 'rgba(15, 23, 42, 0.85)',
-              border: '1px solid rgba(255, 255, 255, 0.35)',
+              justifyContent: 'space-between',
               color: '#FFFFFF',
-              cursor: 'pointer',
-              zIndex: 10006,
             }}
           >
-            <X size={24} aria-hidden="true" />
-          </button>
-          <img
-            src={typeof lightboxImage === 'string' ? lightboxImage : lightboxImage.src}
-            alt={typeof lightboxImage === 'string' ? 'Full size image preview' : (lightboxImage.alt || 'Full size image preview')}
-            style={{ maxWidth: '95%', maxHeight: '90vh', objectFit: 'contain' }}
+            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#E2E8F0' }}>
+              {items ? `${lightboxIndex + 1} / ${total} — ${activeAlt}` : activeAlt}
+            </span>
+            <button
+              ref={lightboxCloseRef}
+              type="button"
+              aria-label="Close image preview"
+              onClick={() => setLightboxImage(null)}
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '9999px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'rgba(15, 23, 42, 0.85)',
+                border: '1px solid rgba(255, 255, 255, 0.35)',
+                color: '#FFFFFF',
+                cursor: 'pointer',
+                zIndex: 10006,
+              }}
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Main image + Prev/Next */}
+          <div
             onClick={(e) => e.stopPropagation()}
-          />
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: '1100px',
+              flex: 1,
+              minHeight: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'default',
+            }}
+          >
+            {items && total > 1 && (
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={() => setLightboxIndex((prev) => (prev - 1 + total) % total)}
+                style={{
+                  position: 'absolute',
+                  left: '8px',
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '9999px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(15, 23, 42, 0.82)',
+                  border: '1px solid rgba(255, 255, 255, 0.35)',
+                  color: '#FFFFFF',
+                  cursor: 'pointer',
+                  zIndex: 10006,
+                }}
+              >
+                <ChevronLeft size={24} aria-hidden="true" />
+              </button>
+            )}
+
+            <img
+              src={activeSrc}
+              alt={activeAlt}
+              style={{ maxWidth: '100%', maxHeight: items ? '70vh' : '85vh', objectFit: 'contain', borderRadius: '6px' }}
+            />
+
+            {items && total > 1 && (
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={() => setLightboxIndex((prev) => (prev + 1) % total)}
+                style={{
+                  position: 'absolute',
+                  right: '8px',
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '9999px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(15, 23, 42, 0.82)',
+                  border: '1px solid rgba(255, 255, 255, 0.35)',
+                  color: '#FFFFFF',
+                  cursor: 'pointer',
+                  zIndex: 10006,
+                }}
+              >
+                <ChevronRight size={24} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {/* All Photos Thumbnail Strip */}
+          {items && total > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: '1100px',
+                display: 'flex',
+                gap: '0.5rem',
+                overflowX: 'auto',
+                padding: '0.35rem 0.25rem',
+                justifyContent: total <= 8 ? 'center' : 'flex-start',
+                cursor: 'default',
+              }}
+            >
+              {items.map((thumb, idx) => (
+                <button
+                  key={`${thumb.src}-${idx}`}
+                  type="button"
+                  onClick={() => setLightboxIndex(idx)}
+                  aria-label={`View photo ${idx + 1}: ${thumb.alt}`}
+                  style={{
+                    padding: 0,
+                    flexShrink: 0,
+                    width: '74px',
+                    height: '54px',
+                    borderRadius: '6px',
+                    overflow: 'hidden',
+                    border: idx === lightboxIndex ? '2px solid var(--color-gold-400)' : '2px solid rgba(255,255,255,0.2)',
+                    opacity: idx === lightboxIndex ? 1 : 0.62,
+                    cursor: 'pointer',
+                    background: '#0F172A',
+                  }}
+                >
+                  <img
+                    src={thumb.src}
+                    alt=""
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      )}
+        );
+      })()}
 
       {/* 7. Consultation / Brochure Enquiry Modal */}
       {enquiryModalOpen && (

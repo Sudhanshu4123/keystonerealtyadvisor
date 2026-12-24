@@ -164,6 +164,9 @@ public class FileStorageService {
         // 2. Local Storage Fallback
         try {
             String sanitizedName = originalFileName.replaceAll("[^a-zA-Z0-9.-]", "_");
+            if (sanitizedName.length() > 100) {
+                sanitizedName = sanitizedName.substring(sanitizedName.length() - 100);
+            }
             String targetFileName = UUID.randomUUID().toString() + "_" + sanitizedName;
 
             Path targetDir = !safeFolder.isEmpty()

@@ -26,10 +26,13 @@ echo "[INFO] Configuring UFW firewall rules..."
 ufw default deny incoming
 ufw default allow outgoing
 
-# Allow standard SSH (Port 22), HTTP (80), and HTTPS (443)
-ufw allow 22/tcp comment 'SSH Access'
+# Allow rate-limited SSH (Port 22), HTTP (80), and HTTPS (443)
+ufw limit 22/tcp comment 'SSH Rate-Limited Access'
 ufw allow 80/tcp comment 'HTTP Web Traffic'
 ufw allow 443/tcp comment 'HTTPS Encrypted Traffic'
+
+# Enable Fail2Ban for SSH brute-force protection
+systemctl enable --now fail2ban || true
 
 # Enable UFW without prompting
 ufw --force enable
@@ -38,16 +41,19 @@ echo "[SUCCESS] UFW enabled with strict inbound policy (22, 80, 443 only)."
 # 3. Docker-UFW Security Fix (Prevents Docker from exposing container ports through iptables)
 echo "[INFO] Securing Docker iptables with ufw-docker configuration..."
 UFW_AFTER_RULES="/etc/ufw/after.rules"
-if ! grep -q "ufw-docker-routes" "$UFW_AFTER_RULES"; then
+if ! grep -q "UFW-DOCKER ISOLATION RULES" "$UFW_AFTER_RULES"; then
   cat << 'EOF' >> "$UFW_AFTER_RULES"
 
 # ==================== UFW-DOCKER ISOLATION RULES ====================
 *filter
 :ufw-user-forward - [0:0]
-:ufw-docker-logging-deny - [0:0]
 :DOCKER-USER - [0:0]
+-A DOCKER-USER -j RETURN -s 10.0.0.0/8
+-A DOCKER-USER -j RETURN -s 172.16.0.0/12
+-A DOCKER-USER -j RETURN -s 192.168.0.0/16
+-A DOCKER-USER -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
 -A DOCKER-USER -j ufw-user-forward
--A DOCKER-USER -j RETURN -m comment --comment "allow all internal docker traffic"
+-A DOCKER-USER -j DROP
 COMMIT
 # ====================================================================
 EOF

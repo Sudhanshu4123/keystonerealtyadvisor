@@ -7,9 +7,11 @@ import com.keystone.dto.request.RegisterRequest;
 import com.keystone.dto.request.ResetPasswordRequest;
 import com.keystone.dto.response.ApiResponse;
 import com.keystone.dto.response.AuthResponse;
+import com.keystone.security.UserPrincipal;
 import com.keystone.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -52,5 +54,13 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
         return ResponseEntity.ok(ApiResponse.success("Password reset successfully. You can now log in with your new password."));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(@AuthenticationPrincipal UserPrincipal principal) {
+        if (principal != null) {
+            authService.logout(principal.getId());
+        }
+        return ResponseEntity.ok(ApiResponse.success("Logged out successfully."));
     }
 }

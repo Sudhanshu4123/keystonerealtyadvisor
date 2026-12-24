@@ -29,6 +29,10 @@ export const authService = {
     return api.post('/api/auth/forgot-password', { email });
   },
 
+  async logout() {
+    return api.post('/api/auth/logout');
+  },
+
   async resetPassword(token, newPassword) {
     return api.post('/api/auth/reset-password', { token, newPassword });
   }

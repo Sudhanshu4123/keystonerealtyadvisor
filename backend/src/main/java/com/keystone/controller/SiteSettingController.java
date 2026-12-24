@@ -4,6 +4,7 @@ import com.keystone.dto.request.SiteSettingsBulkRequest;
 import com.keystone.dto.response.ApiResponse;
 import com.keystone.dto.response.SiteSettingResponse;
 import com.keystone.service.SiteSettingService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -35,7 +36,7 @@ public class SiteSettingController {
     @PutMapping("/api/admin/settings")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<ApiResponse<List<SiteSettingResponse>>> updateAdminSettings(
-            @RequestBody SiteSettingsBulkRequest request,
+            @Valid @RequestBody SiteSettingsBulkRequest request,
             Authentication authentication) {
         String updatedBy = authentication != null ? authentication.getName() : "admin";
         List<SiteSettingResponse> updated = siteSettingService.bulkUpsert(request, updatedBy);

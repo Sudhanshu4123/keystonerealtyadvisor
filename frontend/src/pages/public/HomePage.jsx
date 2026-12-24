@@ -449,6 +449,8 @@ export default function HomePage() {
     propertyType: '',
     budget: '',
   });
+  const [searchError, setSearchError] = useState('');
+  const [searching, setSearching] = useState(false);
 
   // 99acres-Style Property Types Panel State (8 Checkboxes)
   const [selectedPropertyTypes, setSelectedPropertyTypes] = useState(
@@ -1180,10 +1182,76 @@ export default function HomePage() {
     };
   }, []);
 
-  const handleSearchSubmit = (e) => {
+  const isGenuineSearchQuery = (raw) => {
+    const trimmed = (raw || '').trim();
+    if (!trimmed) return true;
+    if (trimmed.length < 2 || !/[a-zA-Z0-9]/.test(trimmed)) return false;
+    if (/(.)\1{3,}/i.test(trimmed)) return false;
+    if (/[bcdfghjklmnpqrstvwxyz]{6,}/i.test(trimmed)) return false;
+    const tokens = trimmed.split(/[\s,/-]+/).filter(Boolean);
+    for (const token of tokens) {
+      if (/^[a-zA-Z]{16,}$/.test(token)) return false;
+      if (/^[a-zA-Z]{6,}$/.test(token) && !/[aeiouy]/i.test(token)) return false;
+    }
+    return true;
+  };
+
+  const handleSearchSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    setSearchError('');
     const rawQuery = (searchParams.query || '').trim();
     const lowerQuery = rawQuery.toLowerCase();
+
+    if (!rawQuery) {
+      setSearchError('Please enter a city, locality, sector, or project name to search.');
+      return;
+    }
+
+    if (!isGenuineSearchQuery(rawQuery)) {
+      setSearchError(`"${rawQuery}" does not look like a valid city, locality, sector, or project name.`);
+      return;
+    }
+
+    if (rawQuery) {
+      setSearching(true);
+      try {
+        let matchCount = 0;
+        if (activeTab === 'PROJECTS' || activeTab === 'NEW_LAUNCH') {
+          const res = await projectService.getAllProjects({
+            query: rawQuery,
+            page: 0,
+            size: 1,
+            ...(activeTab === 'NEW_LAUNCH' ? { status: 'UPCOMING' } : {}),
+          });
+          const payload = res?.data || res;
+          matchCount = payload?.totalElements ?? (Array.isArray(payload?.content) ? payload.content.length : 0);
+        } else {
+          const listingTypeParam =
+            activeTab === 'RENT' ? 'RENT'
+              : activeTab === 'BUY' ? 'SALE'
+                : activeTab === 'COMMERCIAL' ? (commercialMode === 'LEASE' ? 'RENT' : 'SALE')
+                  : undefined;
+          const res = await propertyService.searchProperties({
+            query: rawQuery,
+            page: 0,
+            size: 1,
+            ...(listingTypeParam ? { listingType: listingTypeParam } : {}),
+          });
+          const payload = res?.data || res;
+          matchCount = payload?.totalElements ?? (Array.isArray(payload?.content) ? payload.content.length : 0);
+        }
+
+        if (matchCount === 0) {
+          setSearchError(`No matching listings found for "${rawQuery}". Please enter a valid city, locality, sector, or project name.`);
+          return;
+        }
+      } catch {
+        setSearchError('Unable to verify search right now. Please try again.');
+        return;
+      } finally {
+        setSearching(false);
+      }
+    }
 
     // Specific SEO routing for rent in Gurugram
     if (
@@ -1694,7 +1762,10 @@ export default function HomePage() {
                   placeholder={getSearchPlaceholder(activeTab)}
                   aria-label="Search locality, sector or project"
                   value={searchParams.query}
-                  onChange={(e) => setSearchParams((prev) => ({ ...prev, query: e.target.value }))}
+                  onChange={(e) => {
+                    if (searchError) setSearchError('');
+                    setSearchParams((prev) => ({ ...prev, query: e.target.value }));
+                  }}
                 />
               </div>
 
@@ -1720,11 +1791,28 @@ export default function HomePage() {
                   <Mic size={17} />
                 </button>
 
-                <button type="submit" className="hero-99-search-btn" aria-label="Search">
-                  Search
+                <button type="submit" className="hero-99-search-btn" aria-label="Search" disabled={searching}>
+                  {searching ? 'Checking...' : 'Search'}
                 </button>
               </div>
             </form>
+            {searchError && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: '0.5rem',
+                  padding: '0.5rem 0.875rem',
+                  borderRadius: '6px',
+                  backgroundColor: '#FEF2F2',
+                  border: '1px solid #FECACA',
+                  color: '#B91C1C',
+                  fontSize: '0.8125rem',
+                  fontWeight: 500,
+                }}
+              >
+                {searchError}
+              </div>
+            )}
 
             {/* 99acres-Style Expanded Property Types Panel (Inside Card, between Search Bar and Filter Pills) */}
             {typeDropdownOpen && (activeTab === 'BUY' || activeTab === 'RENT') && (

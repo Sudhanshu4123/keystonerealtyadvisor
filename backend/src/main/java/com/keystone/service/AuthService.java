@@ -164,6 +164,15 @@ public class AuthService implements CommandLineRunner {
     }
 
     @Transactional
+    public void logout(Long userId) {
+        if (userId == null) return;
+        userRepository.findById(userId).ifPresent(user -> {
+            user.incrementTokenVersion();
+            userRepository.save(user);
+        });
+    }
+
+    @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest request) {
         if (request == null || request.getToken() == null || request.getToken().isBlank()) {
             throw new BadRequestException("Google token is required.");

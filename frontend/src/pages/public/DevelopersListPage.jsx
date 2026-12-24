@@ -1,13 +1,29 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, MapPin, Calendar, Layers, ShieldCheck, Search, ArrowRight, TrendingUp } from 'lucide-react';
-import { getAllDevelopers } from '../../data/developersData';
+import { Building2, Search, ArrowRight, TrendingUp } from 'lucide-react';
+import developerService from '../../services/developerService';
 import SEO from '../../components/common/SEO';
 import Breadcrumbs from '../../components/common/Breadcrumbs';
 
 export default function DevelopersListPage() {
-  const developers = useMemo(() => getAllDevelopers(), []);
+  const [developers, setDevelopers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    developerService.getAllDevelopers()
+      .then((list) => {
+        if (active) setDevelopers(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (active) setDevelopers([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   const filteredDevelopers = useMemo(() => {
     if (!searchTerm.trim()) return developers;
@@ -58,10 +74,20 @@ export default function DevelopersListPage() {
         </div>
 
         {/* Developers Grid */}
+        {loading ? (
+          <div className="card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+            Loading developers...
+          </div>
+        ) : filteredDevelopers.length === 0 ? (
+          <div className="card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+            No developers found.
+          </div>
+        ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.75rem' }}>
           {filteredDevelopers.map((dev) => {
             const devLink = `/developers/${dev.slug}`;
-            const projectCount = dev.projects ? dev.projects.length : 0;
+            const projectCount = Array.isArray(dev.projects) ? dev.projects.length : (dev.projectCount ?? 0);
+            const logoSrc = dev.logoUrl || dev.logo || '';
 
             return (
               <div
@@ -92,11 +118,15 @@ export default function DevelopersListPage() {
                       height: '38px',
                     }}
                   >
-                    <img
-                      src={dev.logo}
-                      alt={dev.name}
-                      style={{ height: '24px', width: 'auto', maxWidth: '100px', objectFit: 'contain' }}
-                    />
+                    {logoSrc ? (
+                      <img
+                        src={logoSrc}
+                        alt={dev.name}
+                        style={{ height: '24px', width: 'auto', maxWidth: '100px', objectFit: 'contain' }}
+                      />
+                    ) : (
+                      <Building2 size={20} color="var(--color-gold-600)" />
+                    )}
                   </div>
 
                   {dev.stockTicker ? (
@@ -117,7 +147,7 @@ export default function DevelopersListPage() {
                       <TrendingUp size={11} />
                       <span>Public Listed</span>
                     </span>
-                  ) : (
+                  ) : dev.established ? (
                     <span
                       style={{
                         fontSize: '0.6875rem',
@@ -131,7 +161,7 @@ export default function DevelopersListPage() {
                     >
                       Est. {dev.established}
                     </span>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* Developer Name & Tagline */}
@@ -206,6 +236,7 @@ export default function DevelopersListPage() {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

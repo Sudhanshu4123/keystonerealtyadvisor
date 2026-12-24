@@ -1,125 +1,7 @@
 import api from './api';
-import { FEATURED_PROJECTS } from '../data/fallbackProjects';
-import { DEVELOPERS_DATA } from '../data/developersData';
-
-function normalizeDeveloperProject(match, dev) {
-  const normalizedConfigs = (match.configurations || []).map((cfg, idx) =>
-    typeof cfg === 'string'
-      ? {
-          id: `${match.id}-cfg-${idx}`,
-          name: cfg,
-          availabilityStatus: match.statusLabel || 'Available',
-        }
-      : { id: cfg.id || `${match.id}-cfg-${idx}`, ...cfg }
-  );
-
-  const normalizedHighlights = (match.highlights || []).map((hl, idx) =>
-    typeof hl === 'string'
-      ? {
-          id: `${match.id}-hl-${idx}`,
-          title: hl,
-          description: '',
-        }
-      : { id: hl.id || `${match.id}-hl-${idx}`, ...hl }
-  );
-
-  return {
-    ...match,
-    configurations: normalizedConfigs,
-    highlights: normalizedHighlights,
-    builderName: dev.name,
-    developer: {
-      name: dev.name,
-      established: dev.established,
-      deliveredUnits: dev.stats?.deliveredHomes,
-      description: dev.about?.[0] || dev.tagline,
-    },
-  };
-}
-
-function findDeveloperProject(identifier) {
-  if (!identifier) return null;
-  const clean = String(identifier).trim().toLowerCase();
-  for (const dev of DEVELOPERS_DATA) {
-    if (dev.projects) {
-      const match = dev.projects.find(
-        (p) => (p.slug && p.slug.toLowerCase() === clean) || String(p.id).toLowerCase() === clean
-      );
-      if (match) {
-        return normalizeDeveloperProject(match, dev);
-      }
-    }
-  }
-  return null;
-}
-
-function findFallbackProject(identifier) {
-  if (!identifier) return null;
-  const clean = String(identifier).trim().toLowerCase();
-  const direct = FEATURED_PROJECTS.find(
-    (p) => (p.slug && p.slug.toLowerCase() === clean) || String(p.id).toLowerCase() === clean
-  );
-  if (direct) return direct;
-  return findDeveloperProject(identifier);
-}
-
-function safeParseJsonField(raw) {
-  if (!raw || typeof raw !== 'string') return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
-function mergeProjectWithFallback(apiRes, identifier) {
-  const isWrapped = apiRes && apiRes.data && !apiRes.name;
-  const rawPayload = isWrapped ? apiRes.data : apiRes;
-  if (!rawPayload || typeof rawPayload !== 'object') {
-    return findFallbackProject(identifier) || apiRes;
-  }
-
-  const parsedWhy = Array.isArray(rawPayload.whyConsider) ? rawPayload.whyConsider : safeParseJsonField(rawPayload.whyConsiderJson);
-  const parsedPhases = Array.isArray(rawPayload.phases) ? rawPayload.phases : safeParseJsonField(rawPayload.phasesJson);
-  const parsedPriceInsights = rawPayload.priceInsights || safeParseJsonField(rawPayload.priceInsightsJson);
-  const parsedConnectivity = rawPayload.connectivity || safeParseJsonField(rawPayload.connectivityJson);
-
-  const payload = {
-    ...rawPayload,
-    ...(parsedWhy ? { whyConsider: parsedWhy } : {}),
-    ...(parsedPhases ? { phases: parsedPhases } : {}),
-    ...(parsedPriceInsights ? { priceInsights: parsedPriceInsights } : {}),
-    ...(parsedConnectivity ? { connectivity: parsedConnectivity } : {}),
-  };
-
-  const fallback = findFallbackProject(identifier);
-  if (!fallback) {
-    return isWrapped ? { ...apiRes, data: payload } : payload;
-  }
-
-  const hasCustomImages = Array.isArray(payload.images) && payload.images.length > 0;
-  const isOldPlaceholderCover =
-    !payload.coverImageUrl || String(payload.coverImageUrl).includes('images.unsplash.com/photo-1545324418-cc1a3fa10c00');
-
-  const merged = {
-    ...fallback,
-    ...payload,
-    coverImageUrl: isOldPlaceholderCover && fallback.coverImageUrl ? fallback.coverImageUrl : payload.coverImageUrl,
-    images: hasCustomImages ? payload.images : fallback.images,
-    galleryImages: Array.isArray(payload.galleryImages) && payload.galleryImages.length > 0 ? payload.galleryImages : fallback.galleryImages,
-    brochureUrl: payload.brochureUrl || fallback.brochureUrl,
-    phases: Array.isArray(payload.phases) && payload.phases.length > 0 ? payload.phases : fallback.phases,
-    priceInsights: payload.priceInsights || fallback.priceInsights,
-    featureRatings: payload.featureRatings || fallback.featureRatings,
-    whyConsider: Array.isArray(payload.whyConsider) && payload.whyConsider.length > 0 ? payload.whyConsider : fallback.whyConsider,
-    connectivity: payload.connectivity || fallback.connectivity,
-  };
-
-  return isWrapped ? { ...apiRes, data: merged } : merged;
-}
 
 export const projectService = {
-  // Public & Discovery Methods
+  // Public & Discovery Methods (100% database-driven)
   async searchProjects(params = {}) {
     const queryParams = new URLSearchParams();
     Object.keys(params).forEach((key) => {
@@ -127,106 +9,23 @@ export const projectService = {
         queryParams.append(key, params[key]);
       }
     });
-    try {
-      const res = await api.get(`/api/projects?${queryParams.toString()}`);
-      const pageData = res?.data || res;
-      if (pageData && Array.isArray(pageData.content)) {
-        if (pageData.content.length > 0 || params.query || params.city || params.locality || params.projectType) {
-          return res;
-        }
-      }
-      return {
-        content: FEATURED_PROJECTS,
-        totalElements: FEATURED_PROJECTS.length,
-        totalPages: 1,
-        number: 0,
-        size: 9
-      };
-    } catch {
-      let filtered = [...FEATURED_PROJECTS];
-      if (params.query) {
-        const q = params.query.toLowerCase();
-        filtered = filtered.filter(p =>
-          p.name?.toLowerCase().includes(q) ||
-          p.builderName?.toLowerCase().includes(q) ||
-          p.locality?.toLowerCase().includes(q) ||
-          p.city?.toLowerCase().includes(q) ||
-          p.reraNumber?.toLowerCase().includes(q)
-        );
-      }
-      if (params.city) {
-        filtered = filtered.filter(p => p.city?.toLowerCase() === params.city.toLowerCase());
-      }
-      if (params.projectType) {
-        filtered = filtered.filter(p => p.projectType === params.projectType);
-      }
-      if (params.minPrice) {
-        const min = Number(params.minPrice);
-        if (!isNaN(min)) {
-          filtered = filtered.filter(p => !p.maxPrice || p.maxPrice >= min);
-        }
-      }
-      if (params.maxPrice) {
-        const max = Number(params.maxPrice);
-        if (!isNaN(max)) {
-          filtered = filtered.filter(p => !p.minPrice || p.minPrice <= max);
-        }
-      }
-      return {
-        content: filtered,
-        totalElements: filtered.length,
-        totalPages: 1,
-        number: 0,
-        size: 9
-      };
-    }
+    return api.get(`/api/projects?${queryParams.toString()}`);
+  },
+
+  async getAllProjects(params = {}) {
+    return this.searchProjects(params);
   },
 
   async getFeaturedProjects() {
-    try {
-      const res = await api.get('/api/projects/featured');
-      const data = res?.data || res;
-      if (Array.isArray(data) && data.length > 0) return res;
-      return FEATURED_PROJECTS;
-    } catch {
-      return FEATURED_PROJECTS;
-    }
+    return api.get('/api/projects/featured');
   },
 
   async getProjectById(id) {
-    const devFallback = findDeveloperProject(id);
-    if (devFallback && !FEATURED_PROJECTS.some((p) => String(p.id).toLowerCase() === String(id).trim().toLowerCase())) {
-      return devFallback;
-    }
-    try {
-      const res = await api.get(`/api/projects/${id}`);
-      if (res?.data || res?.name) return mergeProjectWithFallback(res, id);
-      const fallback = findFallbackProject(id);
-      if (fallback) return fallback;
-      return res;
-    } catch (err) {
-      const fallback = findFallbackProject(id);
-      if (fallback) return fallback;
-      throw err;
-    }
+    return api.get(`/api/projects/${id}`);
   },
 
   async getProjectBySlug(slug) {
-    const devFallback = findDeveloperProject(slug);
-    if (devFallback && !FEATURED_PROJECTS.some((p) => p.slug && p.slug.toLowerCase() === String(slug).trim().toLowerCase())) {
-      return devFallback;
-    }
-    try {
-      const res = await api.get(`/api/projects/slug/${slug}`);
-      if (res?.data || res?.name) return mergeProjectWithFallback(res, slug);
-      const fallback = findFallbackProject(slug);
-      if (fallback) return fallback;
-      return res;
-    } catch (err) {
-      const fallback = findFallbackProject(slug);
-      if (fallback) return fallback;
-      throw err;
-    }
+    return api.get(`/api/projects/slug/${slug}`);
   },
 
   // Admin Project Management
@@ -369,4 +168,3 @@ export const projectService = {
 };
 
 export default projectService;
-

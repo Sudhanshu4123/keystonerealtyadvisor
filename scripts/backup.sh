@@ -20,6 +20,7 @@ BACKUP_DIR="${BACKUP_DIR:-/opt/keystone/backups}"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 RETENTION_DAYS=14
 
+umask 077
 # Ensure backup directory exists
 mkdir -p "${BACKUP_DIR}"
 
@@ -29,8 +30,8 @@ echo "[INFO] Starting Keystone Realty Advisor backup at $(date)..."
 DB_BACKUP_FILE="${BACKUP_DIR}/keystone_db_${TIMESTAMP}.sql.gz"
 echo "[INFO] Dumping MySQL database to ${DB_BACKUP_FILE}..."
 
-docker exec keystone_mysql mysqldump \
-  -u root -p"${DB_ROOT_PASSWORD}" \
+docker exec -e MYSQL_PWD="${DB_ROOT_PASSWORD}" keystone_mysql mysqldump \
+  -u root \
   --single-transaction \
   --quick \
   --routines \

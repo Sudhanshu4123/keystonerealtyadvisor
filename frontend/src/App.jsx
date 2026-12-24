@@ -54,6 +54,7 @@ const UserProfilePage = lazy(() => import('./pages/user/UserProfilePage'));
 
 // Lazy Admin Console Pages (heavy forms, tables, icons)
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminDevelopersPage = lazy(() => import('./pages/admin/AdminDevelopersPage'));
 const AdminProjectsPage = lazy(() => import('./pages/admin/AdminProjectsPage'));
 const AdminProjectFormPage = lazy(() => import('./pages/admin/AdminProjectFormPage'));
 const AdminPropertiesPage = lazy(() => import('./pages/admin/AdminPropertiesPage'));
@@ -185,6 +186,7 @@ export default function App() {
               <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<AdminDashboardPage />} />
+                  <Route path="developers" element={<AdminDevelopersPage />} />
                   <Route path="projects" element={<AdminProjectsPage />} />
                   <Route path="projects/new" element={<AdminProjectFormPage />} />
                   <Route path="projects/edit/:id" element={<AdminProjectFormPage />} />

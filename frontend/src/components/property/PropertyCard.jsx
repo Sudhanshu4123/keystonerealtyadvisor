@@ -8,6 +8,7 @@ import { enquiryService } from '../../services/enquiryService';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { getPropertySlug } from '../../utils/slugify';
+import NoImagePlaceholder from '../common/NoImagePlaceholder';
 
 export default function PropertyCard({ property, onFavoriteToggle }) {
   const { user, isAuthenticated } = useAuth();
@@ -27,6 +28,7 @@ export default function PropertyCard({ property, onFavoriteToggle }) {
   const propertySlug = getPropertySlug(property);
   const propertyUrl = `/properties/${propertySlug}`;
 
+  const [imgFailed, setImgFailed] = useState(false);
   const imageSource =
     property.primaryImageUrl ||
     property.imageUrl ||
@@ -34,7 +36,7 @@ export default function PropertyCard({ property, onFavoriteToggle }) {
     property.images?.[0]?.imagePath ||
     property.images?.[0]?.imageUrl ||
     property.images?.[0]?.url ||
-    'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80';
+    '';
 
   const handleFavoriteClick = async (e) => {
     e.preventDefault();
@@ -118,17 +120,18 @@ export default function PropertyCard({ property, onFavoriteToggle }) {
         {/* Media Box */}
         <Link to={propertyUrl} className="kb-card-media-link" tabIndex="-1" aria-hidden="true">
           <div className="kb-card-media-wrapper">
-            <img
-              src={imageSource}
-              alt={property.title}
-              loading="lazy"
-              decoding="async"
-              className="kb-card-img"
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80';
-              }}
-            />
+            {imageSource && !imgFailed ? (
+              <img
+                src={imageSource}
+                alt={property.title}
+                loading="lazy"
+                decoding="async"
+                className="kb-card-img"
+                onError={() => setImgFailed(true)}
+              />
+            ) : (
+              <NoImagePlaceholder height="100%" />
+            )}
 
             {/* Top-Left RERA / Verified Badge */}
             <div className="kb-card-rera-badge">

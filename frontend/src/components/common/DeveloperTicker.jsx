@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Building2 } from 'lucide-react';
+import developerService from '../../services/developerService';
 
 // Official Developer Brand Logo Badge Component
-const DeveloperLogo = ({ name, id }) => {
+const DeveloperLogo = ({ name, logoUrl }) => {
   return (
     <div
       style={{
@@ -19,39 +21,46 @@ const DeveloperLogo = ({ name, id }) => {
         transition: 'all 0.2s ease',
       }}
     >
-      <img
-        src={`/developers/${id}.svg`}
-        alt={`${name} Official Logo`}
-        width="80"
-        height="22"
-        loading="lazy"
-        decoding="async"
-        style={{
-          height: '22px',
-          width: 'auto',
-          maxWidth: '100px',
-          objectFit: 'contain',
-          display: 'block',
-        }}
-      />
+      {logoUrl ? (
+        <img
+          src={logoUrl}
+          alt={`${name} Official Logo`}
+          width="80"
+          height="22"
+          loading="lazy"
+          decoding="async"
+          style={{
+            height: '22px',
+            width: 'auto',
+            maxWidth: '100px',
+            objectFit: 'contain',
+            display: 'block',
+          }}
+        />
+      ) : (
+        <Building2 size={16} color="var(--color-gold-600)" />
+      )}
     </div>
   );
 };
 
-const DEVELOPERS = [
-  { id: 'signature', name: 'Signature Global', url: '/developers/signature-global-india-limited' },
-  { id: 'conscient', name: 'Conscient Infrastructure', url: '/developers/conscient-infrastructures' },
-  { id: 'dlf', name: 'DLF Limited', url: '/developers/dlf-limited' },
-  { id: 'godrej', name: 'Godrej Properties', url: '/developers/godrej-properties' },
-  { id: 'elan', name: 'Elan Group', url: '/developers/elan-group' },
-  { id: 'smartworld', name: 'Smart World Developers', url: '/developers/smart-world-developers' },
-  { id: 'm3m', name: 'M3M India', url: '/developers/m3m-india' },
-  { id: 'emaar', name: 'Emaar India', url: '/projects?query=Emaar' },
-  { id: 'sobha', name: 'Sobha Limited', url: '/projects?query=Sobha' },
-  { id: 'tata', name: 'Tata Housing', url: '/projects?query=Tata' },
-];
-
 export default function DeveloperTicker() {
+  const [developers, setDevelopers] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    developerService.getAllDevelopers()
+      .then((list) => {
+        if (active && Array.isArray(list)) setDevelopers(list);
+      })
+      .catch(() => {
+        if (active) setDevelopers([]);
+      });
+    return () => { active = false; };
+  }, []);
+
+  if (developers.length === 0) return null;
+
   return (
     <section 
       aria-label="Top Developer Projects Portfolio" 
@@ -61,28 +70,28 @@ export default function DeveloperTicker() {
       <div className="dev-ticker-track-container">
         <div className="dev-ticker-track">
           {/* First loop of items */}
-          {DEVELOPERS.map((dev, index) => (
+          {developers.map((dev, index) => (
             <Link
-              key={`dev-1-${index}`}
-              to={dev.url || `/projects?query=${encodeURIComponent(dev.name)}`}
+              key={`dev-1-${dev.id || index}`}
+              to={`/developers/${dev.slug}`}
               className="dev-ticker-item"
               title={`Explore ${dev.name} Projects`}
             >
-              <DeveloperLogo id={dev.id} name={dev.name} />
+              <DeveloperLogo logoUrl={dev.logoUrl || dev.logo} name={dev.name} />
               <span>{dev.name}</span>
               <span className="dev-dot" />
             </Link>
           ))}
 
           {/* Duplicate loop for seamless infinite loop */}
-          {DEVELOPERS.map((dev, index) => (
+          {developers.map((dev, index) => (
             <Link
-              key={`dev-2-${index}`}
-              to={dev.url || `/projects?query=${encodeURIComponent(dev.name)}`}
+              key={`dev-2-${dev.id || index}`}
+              to={`/developers/${dev.slug}`}
               className="dev-ticker-item"
               title={`Explore ${dev.name} Projects`}
             >
-              <DeveloperLogo id={dev.id} name={dev.name} />
+              <DeveloperLogo logoUrl={dev.logoUrl || dev.logo} name={dev.name} />
               <span>{dev.name}</span>
               <span className="dev-dot" />
             </Link>

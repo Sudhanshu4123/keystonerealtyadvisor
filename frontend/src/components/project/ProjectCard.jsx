@@ -7,6 +7,7 @@ import { formatPriceRange as formatPrice } from '../../utils/formatters';
 import { enquiryService } from '../../services/enquiryService';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
+import NoImagePlaceholder from '../common/NoImagePlaceholder';
 
 export default function ProjectCard({ project }) {
   const navigate = useNavigate();
@@ -25,6 +26,7 @@ export default function ProjectCard({ project }) {
   const projectSlug = getProjectSlug(project);
   const projectUrl = `/projects/${projectSlug}`;
 
+  const [imgFailed, setImgFailed] = useState(false);
   const coverSrc =
     project.coverImageUrl ||
     project.imageUrl ||
@@ -32,7 +34,7 @@ export default function ProjectCard({ project }) {
     project.galleryImages?.[0]?.url ||
     project.images?.[0]?.imageUrl ||
     project.images?.[0]?.imagePath ||
-    'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80';
+    '';
 
   // Possession banner text
   let possessionText = project.possessionDate;
@@ -83,17 +85,18 @@ export default function ProjectCard({ project }) {
         {/* Media Box */}
         <Link to={projectUrl} className="kb-card-media-link" tabIndex="-1" aria-hidden="true">
           <div className="kb-card-media-wrapper">
-            <img
-              src={coverSrc}
-              alt={project.name}
-              loading="lazy"
-              decoding="async"
-              className="kb-card-img"
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80';
-              }}
-            />
+            {coverSrc && !imgFailed ? (
+              <img
+                src={coverSrc}
+                alt={project.name}
+                loading="lazy"
+                decoding="async"
+                className="kb-card-img"
+                onError={() => setImgFailed(true)}
+              />
+            ) : (
+              <NoImagePlaceholder height="100%" />
+            )}
 
             {/* Top-Left RERA Badge */}
             <div className="kb-card-rera-badge">

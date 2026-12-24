@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import {
   LayoutDashboard,
   Building,
+  Building2,
   MessageSquare,
   Users,
   ExternalLink,
@@ -85,6 +86,26 @@ export default function AdminSidebar({ isOpen, onClose }) {
         >
           <LayoutDashboard size={18} />
           <span>Dashboard</span>
+        </NavLink>
+
+        <NavLink
+          to="/admin/developers"
+          onClick={onClose}
+          style={({ isActive }) => ({
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            padding: '0.625rem 0.875rem',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: '0.875rem',
+            fontWeight: 500,
+            color: isActive ? '#FFFFFF' : '#94A3B8',
+            backgroundColor: isActive ? '#1E293B' : 'transparent',
+            borderLeft: isActive ? '3px solid var(--color-gold-500)' : '3px solid transparent',
+          })}
+        >
+          <Building2 size={18} />
+          <span>Developers</span>
         </NavLink>
 
         <NavLink

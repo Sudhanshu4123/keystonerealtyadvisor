@@ -20,10 +20,14 @@ services:
     expose:
       - "3306"
     # Port 3306 is explicitly NOT bound to host (0.0.0.0) for security
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 1g
     cpus: 0.9
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=\"${DB_ROOT_PASSWORD}\" mysqladmin ping -h localhost -u root"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h localhost -u root"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -80,6 +84,8 @@ services:
       - backend_net
     expose:
       - "8080"
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 1g
     cpus: 0.9
     healthcheck:
@@ -113,6 +119,8 @@ services:
       - certbot_www:/var/www/certbot:ro
     networks:
       - frontend_net
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 256m
     cpus: 0.5
     healthcheck:

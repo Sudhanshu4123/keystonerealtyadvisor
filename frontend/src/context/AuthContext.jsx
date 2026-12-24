@@ -31,6 +31,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    if (localStorage.getItem('keystone_token')) {
+      authService.logout().catch(() => {});
+    }
     setToken(null);
     setUser(null);
     localStorage.removeItem('keystone_token');

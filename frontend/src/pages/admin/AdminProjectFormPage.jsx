@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   Building2, Save, ArrowLeft, Plus, Trash2, Check,
   MapPin, IndianRupee, ShieldCheck, FileText, Camera,
@@ -9,6 +9,7 @@ import {
   Wifi, Coffee, Sliders, Activity, Sun, Heart, TrendingUp
 } from 'lucide-react';
 import { projectService } from '../../services/projectService';
+import { developerService } from '../../services/developerService';
 import { useToast } from '../../hooks/useToast';
 import ImageUploader from '../../components/admin/ImageUploader';
 import { formatIndianCurrency } from '../../utils/formatters';
@@ -64,6 +65,8 @@ const AMENITY_SECTIONS = [
 
 export default function AdminProjectFormPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const preselectedDeveloperId = searchParams.get('developerId') || '';
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
   const { success, error, info } = useToast();
@@ -71,6 +74,7 @@ export default function AdminProjectFormPage() {
   const [loading, setLoading] = useState(isEditMode);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
+  const [developersList, setDevelopersList] = useState([]);
 
   // Core Form Data
   const [formData, setFormData] = useState({
@@ -80,6 +84,7 @@ export default function AdminProjectFormPage() {
     status: '',
     shortDescription: '',
     description: '',
+    developerId: '',
     builderName: '',
     reraNumber: '',
     possessionDate: '',
@@ -217,6 +222,29 @@ export default function AdminProjectFormPage() {
     gap: '0.5rem',
   });
 
+  // Load developers list & preselect ?developerId= when creating a project under a company
+  useEffect(() => {
+    let active = true;
+    developerService.getAdminDevelopers()
+      .then((list) => {
+        if (!active) return;
+        const devs = Array.isArray(list) ? list : [];
+        setDevelopersList(devs);
+        if (!isEditMode && preselectedDeveloperId) {
+          const matched = devs.find((d) => String(d.id) === String(preselectedDeveloperId));
+          if (matched) {
+            setFormData((prev) => ({
+              ...prev,
+              developerId: String(matched.id),
+              builderName: prev.builderName || matched.name || '',
+            }));
+          }
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isEditMode, preselectedDeveloperId]);
+
   // Load project details if in Edit Mode
   useEffect(() => {
     if (isEditMode) {
@@ -233,6 +261,7 @@ export default function AdminProjectFormPage() {
               status: data.status || 'UNDER_CONSTRUCTION',
               shortDescription: data.shortDescription || '',
               description: data.description || '',
+              developerId: data.developerId != null ? String(data.developerId) : '',
               builderName: data.builderName || '',
               reraNumber: data.reraNumber || '',
               possessionDate: data.possessionDate || '',
@@ -554,6 +583,7 @@ export default function AdminProjectFormPage() {
       ...formData,
       name: formData.name.trim(),
       slug: formData.slug.trim() || undefined,
+      developerId: formData.developerId ? Number(formData.developerId) : null,
       brochureUrl: formData.brochureUrl?.trim() || null,
       minPrice: formData.minPrice ? parseFloat(formData.minPrice) : null,
       maxPrice: formData.maxPrice ? parseFloat(formData.maxPrice) : null,
@@ -894,7 +924,37 @@ export default function AdminProjectFormPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="proj-builder">Builder / Developer Name</label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                  <label className="form-label" htmlFor="proj-developer" style={{ marginBottom: 0 }}>Company / Developer</label>
+                  <Link to="/admin/developers" style={{ fontSize: '0.75rem', color: 'var(--color-gold-600)', fontWeight: 600 }}>
+                    + Manage Companies
+                  </Link>
+                </div>
+                <select
+                  id="proj-developer"
+                  className="form-control"
+                  value={formData.developerId}
+                  onChange={(e) => {
+                    const selectedId = e.target.value;
+                    const matched = developersList.find((d) => String(d.id) === selectedId);
+                    setFormData({
+                      ...formData,
+                      developerId: selectedId,
+                      builderName: matched ? matched.name : formData.builderName,
+                    });
+                  }}
+                >
+                  <option value="">-- Select Registered Company (optional) --</option>
+                  {developersList.map((dev) => (
+                    <option key={dev.id} value={String(dev.id)}>
+                      {dev.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="proj-builder">Builder / Developer Display Name</label>
                 <input
                   id="proj-builder"
                   type="text"

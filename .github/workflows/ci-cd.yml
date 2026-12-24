@@ -1,0 +1,201 @@
+name: Keystone CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ci-frontend:
+    name: CI - Frontend Build & SEO Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run SEO consistency check
+        run: npm run seo:check
+
+      - name: Build & SSG Prerender
+        run: npm run build
+
+  ci-backend:
+    name: CI - Backend Test, Compile & Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Run tests & build Spring Boot JAR
+        run: mvn -B package
+
+  deploy:
+    name: CD - Deploy to Production VPS
+    needs: [ci-frontend, ci-backend]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Validate deployment inputs & configure known_hosts
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${VPS_HOST:?VPS_HOST secret is required}"
+          : "${VPS_USER:?VPS_USER secret is required}"
+          : "${VPS_KNOWN_HOSTS:?VPS_KNOWN_HOSTS secret is required (run: ssh-keyscan -p PORT -H YOUR_VPS_IP)}"
+          if [[ ! "$VPS_PORT" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: VPS_PORT must be numeric." >&2
+            exit 1
+          fi
+          if [[ "$VPS_HOST" == -* || "$VPS_USER" == -* ]]; then
+            echo "ERROR: Invalid VPS_HOST or VPS_USER." >&2
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          test -s ~/.ssh/known_hosts
+
+      - name: Sync project files to /opt/keystone
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          SSH_OPTS=(-p "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          ssh "${SSH_OPTS[@]}" -- "${VPS_USER}@${VPS_HOST}" "mkdir -p /opt/keystone"
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='*.env' \
+            --exclude='/uploads/' \
+            --exclude='/backend/uploads/' \
+            --exclude='node_modules/' \
+            --exclude='target/' \
+            --exclude='dist/' \
+            --exclude='backups/' \
+            --exclude='scratch/' \
+            --exclude='*.sql' \
+            --exclude='*.sql.gz' \
+            --exclude='*.dump' \
+            --exclude='*.bak' \
+            --exclude='*.tar.gz' \
+            --exclude='*.sha256' \
+            --exclude='*.pem' \
+            --exclude='*.key' \
+            --exclude='*.crt' \
+            --exclude='*.p12' \
+            --exclude='*.jks' \
+            --exclude='*.log' \
+            -e "ssh -p $VPS_PORT -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            ./ -- "${VPS_USER}@${VPS_HOST}:/opt/keystone/"
+
+      - name: Build, restart Docker Compose & reload Nginx upstream
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          ssh -p "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes -- "${VPS_USER}@${VPS_HOST}" bash -s << 'EOF'
+            set -euo pipefail
+            cd /opt/keystone
+            if [ ! -f .env ]; then
+              echo "ERROR: /opt/keystone/.env is missing on the server." >&2
+              exit 1
+            fi
+            if [ -d scripts ]; then
+              chmod 700 scripts/*.sh 2>/dev/null || true
+            fi
+            docker compose build
+            docker compose up -d --remove-orphans
+            # Reload frontend Nginx so it re-resolves backend container IP after backend-only deploys
+            docker compose exec -T frontend nginx -s reload || true
+          EOF
+
+      - name: Verify production health & prune old images
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          ssh -p "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes -- "${VPS_USER}@${VPS_HOST}" bash -s << 'EOF'
+            set -euo pipefail
+            cd /opt/keystone
+            HTTP_PORT="$(docker compose port frontend 80 | awk -F: '{print $NF}')"
+            test -n "$HTTP_PORT"
+            echo "Waiting for backend & frontend health on port ${HTTP_PORT}..."
+            for i in $(seq 1 18); do
+              if curl -fsS --connect-timeout 3 --max-time 10 "http://127.0.0.1:${HTTP_PORT}/actuator/health" >/dev/null && \
+                 curl -fsSI --connect-timeout 3 --max-time 10 "http://127.0.0.1:${HTTP_PORT}" >/dev/null; then
+                echo "Health check passed on attempt $i!"
+                docker compose ps
+                docker image prune -f
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "ERROR: Health check failed after 90 seconds." >&2
+            docker compose ps
+            exit 1
+          EOF

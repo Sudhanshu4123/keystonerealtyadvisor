@@ -1,37 +1,55 @@
 import api from './api';
-import { DEVELOPERS_DATA, getDeveloperBySlug as getLocalDeveloper, getAllDevelopers as getLocalAll } from '../data/developersData';
 
 export const developerService = {
   async getAllDevelopers() {
-    try {
-      const res = await api.get('/api/developers');
-      const data = res?.data || res;
-      if (Array.isArray(data) && data.length > 0) return data;
-      return getLocalAll();
-    } catch {
-      return getLocalAll();
-    }
+    const res = await api.get('/api/developers');
+    const data = res?.data || res;
+    return Array.isArray(data) ? data : [];
   },
 
   async getDeveloperBySlug(slug) {
-    try {
-      const res = await api.get(`/api/developers/${slug}`);
-      const data = res?.data || res;
-      if (data && (data.name || data.id)) return data;
-      const local = getLocalDeveloper(slug);
-      if (local) return local;
-      return data;
-    } catch {
-      const local = getLocalDeveloper(slug);
-      if (local) return local;
-      throw new Error(`Developer profile '${slug}' not found.`);
-    }
+    const res = await api.get(`/api/developers/${slug}`);
+    return res?.data || res;
   },
 
   async getDeveloperProjects(slug) {
-    const dev = getLocalDeveloper(slug);
-    return dev ? dev.projects || [] : [];
-  }
+    const dev = await this.getDeveloperBySlug(slug);
+    return dev?.projects || [];
+  },
+
+  // Admin Developer Management APIs
+  async getAdminDevelopers() {
+    const res = await api.get('/api/admin/developers');
+    return res?.data || res || [];
+  },
+
+  async getAdminDeveloperById(id) {
+    const res = await api.get(`/api/admin/developers/${id}`);
+    return res?.data || res;
+  },
+
+  async createDeveloper(payload) {
+    const res = await api.post('/api/admin/developers', payload);
+    return res?.data || res;
+  },
+
+  async updateDeveloper(id, payload) {
+    const res = await api.put(`/api/admin/developers/${id}`, payload);
+    return res?.data || res;
+  },
+
+  async uploadDeveloperLogo(id, file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await api.post(`/api/admin/developers/${id}/logo`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res?.data || res;
+  },
+
+  async deleteDeveloper(id) {
+    return api.delete(`/api/admin/developers/${id}`);
+  },
 };
 
 export default developerService;
