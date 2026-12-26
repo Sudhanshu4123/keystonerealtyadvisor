@@ -24,8 +24,6 @@ services:
       - no-new-privileges:true
     mem_limit: 1g
     cpus: 0.9
-    security_opt:
-      - no-new-privileges:true
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h localhost -u root"]
       interval: 10s
