@@ -248,7 +248,7 @@ export function parseProgrammaticSlug(slug = '') {
 
   let listingType = '';
   if (clean.includes('-for-rent-')) listingType = 'RENT';
-  else if (clean.includes('-for-sale-')) listingType = 'SALE';
+  else if (clean.includes('-for-sale-') || /^\d+-bhk-flats-in-/.test(clean)) listingType = 'SALE';
   else if (clean.includes('-for-lease-')) listingType = 'LEASE';
 
   let propertyType = '';
@@ -272,12 +272,12 @@ export function parseProgrammaticSlug(slug = '') {
 
   const SEO_OVERRIDES = {
     '3-bhk-flats-in-gurgaon': {
-      title: '3 BHK Flats in Gurgaon | Keystone Realty Advisor',
-      description: 'Browse 3 BHK flats and apartments for sale in Gurgaon by area and budget. Enquire with Keystone Realty Advisor to arrange a viewing at a time that suits you.',
+      title: '3 BHK Flats in Gurgaon for Sale, ₹1.45 Cr Onwards | Keystone',
+      description: 'Compare 3 BHK flats in New Gurgaon, Sohna Road, Dwarka Expressway and Golf Course Extension Road by size and price. Book a visit with Keystone Realty.',
     },
     '4-bhk-flats-in-gurgaon': {
-      title: '4 BHK Flats in Gurgaon | Keystone Realty Advisor',
-      description: 'Browse 4 BHK flats and apartments for sale in Gurgaon by area and budget. Enquire with Keystone Realty Advisor to arrange a viewing at a time that suits you.',
+      title: '4 BHK Flats in Gurgaon for Sale, ₹2.80 Cr Onwards | Keystone',
+      description: '4 BHK flats on Sohna Road, Golf Course Extension Road & Dwarka Expressway. Compare sizes and price ranges, then book a site visit with Keystone Realty Advisor.',
     },
     '2-bhk-flats-in-gurgaon': {
       title: '2 BHK Flats in Gurgaon | Keystone Realty Advisor',
